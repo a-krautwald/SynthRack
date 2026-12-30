@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { HEIGHT, MODULES, UNIT } from '../src/engine/defs.ts';
+import { cableKey, defOf, emptyPatch, free, nearest, parsePatch, WIDTH, wiring } from '../src/patch/patch.ts';
+import { STARTERS } from '../src/patch/starters.ts';
+import { Rack } from '../src/engine/rack.ts';
+
+test('names are unique, and defaults are allowed values', () => {
+  for (const m of MODULES) {
+    for (const list of [m.params, m.ins, m.outs]) assert.equal(new Set(list.map((x) => x.id)).size, list.length, m.type);
+    for (const p of m.params) { assert.ok(p.def >= p.min && p.def <= p.max, `${m.type}.${p.id}`); assert.ok(p.name, `${m.type}.${p.id} needs a name`); assert.ok(p.format(p.def)); }
+  }
+});
+test('nothing on a panel overlaps or hangs over the edge', () => {
+  const r = { knob: 20, small: 15, big: 32, slider: 11, pad: 10, switch: 14 };
+  for (const m of MODULES) {
+    const all = [...m.params.map((p) => ({ n: p.id, x: p.x, y: p.y, w: r[p.look], h: p.look === 'slider' ? 40 : r[p.look] })), ...[...m.ins, ...m.outs].map((k) => ({ n: `socket ${k.id}`, x: k.x, y: k.y, w: 15, h: 15 }))];
+    for (const [i, a] of all.entries()) {
+      assert.ok(a.x - a.w >= 4 && a.x + a.w <= m.w * UNIT - 4 && a.y + a.h <= HEIGHT - 12, `${m.type}: ${a.n} is over the edge`);
+      for (const b of all.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= a.w + b.w - 1 || Math.abs(a.y - b.y) >= a.h + b.h + 2, `${m.type}: ${a.n} and ${b.n} overlap`);
+    }
+  }
+});
+for (const s of STARTERS) test(`starter ${s.name} is complete, and makes a sound`, () => {
+  const p = s.make(), q = parsePatch(JSON.parse(JSON.stringify(p)));
+  assert.deepEqual(q, p);
+  for (const m of p.modules) for (const k of Object.keys(m.params)) assert.ok(defOf(m).params.some((x) => x.id === k), `${m.type} has no ${k}`);
+  const r = new Rack(48000), L = new Float32Array(96000), R = new Float32Array(96000); r.wire(wiring(p)); r.master.tempo(p.bpm); r.master.run(true);
+  for (let i = 0; i < L.length; i += 128) r.render(L.subarray(i, i + 128), R.subarray(i, i + 128), Math.min(128, L.length - i));
+  const top = L.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
+  if (p.cables.length) assert.ok(top > 0.2 && top < 0.98, `peaks at ${top}`); else assert.equal(top, 0);
+});
+test('a damaged or hostile patch is cleaned up', () => {
+  const p = emptyPatch();
+  assert.throws(() => parsePatch(null)); assert.throws(() => parsePatch({ app: 'Other' })); assert.throws(() => parsePatch({ ...p, format: 99 }));
+  const q = parsePatch({ ...p, bpm: 1e9, rows: 400, modules: [null, { id: 'm1', type: 'vco', row: 0, x: 0, params: { tune: 1e9, pw: 'x', __proto__: 3 } }, { id: 'm1', type: 'vca', row: 0, x: 40 }, { id: '<b>', type: 'vca', row: 0, x: 40 }, { id: 'm2', type: 'nope', row: 0, x: 0 }, { id: 'm3', type: 'vca', row: 0, x: 0 }],
+    cables: [{ from: 'm1', out: 'saw', to: 'm3', in: 'in' }, { from: 'm1', out: 'tri', to: 'm3', in: 'in' }, { from: 'm1', out: 'zzz', to: 'm3', in: 'cv1' }, { from: 'm9', out: 'saw', to: 'm3', in: 'cv1' }, null] });
+  assert.equal(q.bpm, 300); assert.equal(q.rows, 6); assert.deepEqual(q.modules.map((m) => [m.id, m.x]), [['m1', 0], ['m3', 12]]);
+  assert.deepEqual(q.modules[0].params, { tune: 12 }); assert.deepEqual(q.cables.map(cableKey), ['m3.in']);
+});
+test('modules go to the nearest free place', () => {
+  const ms = emptyPatch().modules;
+  assert.ok(!free(ms, 1, WIDTH - 12, 8)); assert.equal(nearest(ms, 1, WIDTH, 8), WIDTH - 19); assert.equal(nearest(ms, 0, 500, 8), WIDTH - 8);
+  assert.equal(nearest([{ id: 'm1', type: 'seq', row: 0, x: 0, params: {} }, { id: 'm2', type: 'seq', row: 0, x: 40, params: {} }], 0, 0, 40), null);
+});
