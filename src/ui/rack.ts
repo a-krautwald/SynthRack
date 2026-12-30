@@ -58,7 +58,7 @@ export class RackView {
   private stock() {
     this.shelf.append(el('h2', '', 'Shelf'));
     const list = el('div', 'stock'); this.shelf.append(list);
-    for (const f of ['time', 'voice', 'shape', 'noise'] as const) for (const d of MODULES.filter((m) => m.family === f)) {
+    for (const f of ['time', 'voice', 'shape', 'noise', 'drum', 'space'] as const) for (const d of MODULES.filter((m) => m.family === f)) {
       const b = el('button', 'item'); b.type = 'button'; paint(b, d); b.append(el('i'), el('span', '', d.name)); list.append(b);
       b.addEventListener('pointerenter', (e) => { if (!e.buttons) tip(b, d.blurb); }); b.addEventListener('pointerleave', () => tip(null));
       b.addEventListener('focus', () => { if (b.matches(':focus-visible')) tip(b, d.blurb); }); b.addEventListener('blur', () => tip(null));
@@ -69,7 +69,7 @@ export class RackView {
   /** Into the first gap, looking at the rows on screen first. */
   private addAnywhere(type: string) {
     const top = this.box.getBoundingClientRect().top, rows = Array.from({ length: this.store.patch.rows }, (_, r) => r);
-    const seen = (r: number) => { const y = top + (TOP + r * ROW + HEIGHT / 2) * this.zoom; return y > covered() + 10 && y < innerHeight - 60 ? 0 : 1; };
+    const seen = (r: number) => { const y = top + (TOP + r * ROW + HEIGHT / 2) * this.zoom; return y > covered() + 10 && y < this.shelf.getBoundingClientRect().top - 20 ? 0 : 1; };
     for (const r of rows.sort((a, b) => seen(a) - seen(b) || a - b)) { const m = this.store.add(type, r, 0); if (m) { this.panels.get(m.id)!.node.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); this.say(`${defOf(m).name} added to row ${r + 1}`); return; } }
     this.say(this.store.patch.rows < MAX_ROWS ? 'No row has room for it. Add a row at the foot of the cabinet' : 'The cabinet is full');
   }

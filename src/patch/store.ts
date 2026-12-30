@@ -115,10 +115,10 @@ export class Store {
     if (n) { p.moves = moves; this.sendLanes(); this.look(); this.commit(); }
     return n;
   }
-  /** News from the audio thread. */
-  hear(r: Report) {
+  /** News from the audio thread. False if it is still about the rack as it was before. */
+  hear(r: Report): boolean {
     this.beat = r.beat; this.running = r.running;
-    if (r.turn !== this.turn) return;
+    if (r.turn !== this.turn) return false;
     const name = (id: string, i: number) => { const m = this.module(id), d = m && defOf(m).params[i]; return d ? moveKey(id, d.id) : null; };
     for (const [id, i, v] of r.moved) { const k = name(id, i); if (k && !this.held.has(k)) { this.live.set(k, v); this.watchers.get(k)?.(v); } }
     for (const [id, i, v] of r.rebased) { const k = name(id, i); if (k && this.open.has(k)) { this.module(id)!.params[k.split('.')[1]] = v; this.soon(); } }
@@ -131,6 +131,7 @@ export class Store {
     if (r.recording) this.heard = true;
     if (stopped) this.recording = false;
     if (stopped || w.size !== this.writing.size || [...w].some((k) => !this.writing.has(k))) { this.writing = w; this.onRec(); }
+    return true;
   }
 
   // ---- Modules

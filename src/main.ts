@@ -4,11 +4,14 @@ import '@fontsource/national-park/600.css';
 import '@fontsource/national-park/800.css';
 import './style.css';
 import { Host } from './audio/host.ts';
+import type { Answer, Order } from './audio/mp3.worker.ts';
+import Mp3 from './audio/mp3.worker.ts?worker';
 import { STARTERS } from './patch/starters.ts';
 import { Store } from './patch/store.ts';
 import { Deck } from './ui/deck.ts';
 import { button, el, mountTip } from './ui/dom.ts';
 import { download, fileName, Library } from './ui/library.ts';
+import { Midi } from './ui/midi.ts';
 import { Presets } from './ui/presets.ts';
 import { RackView } from './ui/rack.ts';
 
@@ -37,19 +40,21 @@ async function open() {
   const foot = el('footer', 'foot'), status = el('span', 'status', 'Switch on the power, then press Run'), load = el('span', 'load');
   status.setAttribute('role', 'status');
   const legend = el('span', 'legend'); for (const [c, t] of [['audio', 'Sound'], ['cv', 'Voltages'], ['gate', 'Pulses']]) { const i = el('span', c, t); legend.append(i); }
-  foot.append(status, legend, load, el('span', 'ver', `Version ${__VERSION__}`));
+  const mp3 = button('MP3 too', '', 'small'); mp3.hidden = true;
+  foot.append(status, mp3, legend, load, el('span', 'ver', `Version ${__VERSION__}`));
   const deck = new Deck(store), over = el('div', 'head-room'); over.append(top, deck.node);
   new ResizeObserver(() => document.documentElement.style.setProperty('--covered', `${over.offsetHeight + 8}px`)).observe(over);
-  app.append(over, view.node, foot, view.shelf);
+  app.append(over, view.node, view.shelf); view.shelf.prepend(foot);
   const say = (t: string) => { status.textContent = t; }; view.say = deck.say = say; deck.reveal = (id, param) => view.reveal(id, param); new Presets(store, say);
 
   // ---- Keeping up with the patch
+  let more = () => {};
   const shape = () => {
     const p = store.patch;
     view.sync(); library.show(); deck.show();
     if (document.activeElement !== bpm) bpm.value = String(p.bpm);
     swing.value = String(p.swing); swingRead.textContent = `${Math.round(p.swing * 100)}%`;
-    undo.disabled = !store.canUndo; redo.disabled = !store.canRedo;
+    more(); undo.disabled = !store.canUndo; redo.disabled = !store.canRedo;
   };
   store.onShape = shape;
   let recorded = false;
@@ -67,9 +72,17 @@ async function open() {
   // Switching off ends a recording first: the sound engine has to be awake to hand over the last of it.
   let off = false; const finish = () => { off = true; void host.record(false); };
   const setRec = async (on: boolean) => { await host.record(on); rec.classList.toggle('on', !!host.take); rec.setAttribute('aria-pressed', String(!!host.take)); if (on) { power.classList.add('on'); power.setAttribute('aria-pressed', 'true'); say(running ? 'Recording' : 'Recording. Press Run to start the clock'); } };
+  // The last recording can be had as MP3 as well.
+  let tape: { file: Blob; name: string; title: string } | null = null;
+  mp3.addEventListener('click', () => {
+    if (!tape) return; const { file, name, title } = tape, w = new Mp3(), end = () => { w.terminate(); mp3.disabled = false; }; mp3.disabled = true; say('Making the MP3');
+    w.onmessage = (e: MessageEvent<Answer>) => { const m = e.data; if ('done' in m) { say(`Making the MP3: ${Math.round(m.done * 100)}%`); return; } end(); if ('blob' in m) { download(m.blob, `${name}.mp3`); say(`${name}.mp3 is in your downloads`); } else say(`The MP3 could not be made. ${m.error}`); };
+    w.onerror = () => { end(); say('The MP3 could not be made'); };
+    w.postMessage({ wav: file, rate: host.ctx.sampleRate, title, bpm: store.patch.bpm } satisfies Order);
+  });
   host.onTake = (t) => {
     rec.classList.remove('on'); rec.setAttribute('aria-pressed', 'false'); rec.firstElementChild!.textContent = 'Record';
-    const f = `${fileName(store.patch.name, true)}.wav`; download(t.file(), f); say(`${f} is in your downloads, ${clock(t.seconds)} long`);
+    const f = `${fileName(store.patch.name, true)}.wav`; tape = { file: t.file(), name: f.slice(0, -4), title: store.patch.name }; download(tape.file, f); mp3.hidden = false; say(`${f} is in your downloads, ${clock(t.seconds)} long`);
     if (off) { off = false; void setPower(false, true); }
   };
   rec.addEventListener('click', () => void setRec(!host.take));
@@ -88,6 +101,12 @@ async function open() {
   undo.addEventListener('click', () => store.undo()); redo.addEventListener('click', () => store.redo());
   const doFade = () => fade.classList.toggle('on', view.cables.node.classList.toggle('faint')); fade.addEventListener('click', doFade);
 
+  const midi = new Midi(store, (m) => host.send(m), {
+    run: { node: run, name: 'Run', run: () => setRun(!running) }, record: { node: rec, name: 'Record', run: () => void setRec(!host.take) }, tap: { node: tap, name: 'Tap', run: doTap },
+    moves: { node: deck.rec, name: 'Record moves', run: () => doMoves() }, start: { node: deck.start, name: 'To start', run: () => deck.home() }, loop: { node: deck.loop, name: 'Loop', run: () => deck.toggleLoop() },
+  }, say);
+  legend.after(midi.toggle); more = () => midi.refresh(); more();
+
   // ---- Help
   const sheet = el('dialog'), box = el('div', 'dlg'), shut = button('Close', 'Esc'); shut.addEventListener('click', () => sheet.close());
   const list = (h: string, rows: [string, string][]) => { const s = el('section'), dl = el('dl'); for (const [a, b] of rows) dl.append(el('dt', '', a), el('dd', '', b)); s.append(el('h3', '', h), dl); return s; };
@@ -97,7 +116,7 @@ async function open() {
     list('Knobs', [['Drag', 'Up and down. Hold Shift for fine control'], ['Double-click', 'Back to where it began'], ['Wheel, arrows', 'Turn the knob you last touched'], ['Step buttons', 'Draw across a row to set many']]),
     list('Recording moves', [['Record moves', 'Then Run, and turn things. P does the same'], ['Touch', 'A knob glides back when you let go'], ['Latch', 'It keeps going until you stop or the loop comes round'], ['Write', 'Everything, for one time round'], ['Round button', 'At the foot of a panel: whether the module records. Shift-click for only that one'], ['Green dot', 'This control has moves. Turn it while recording to go over them']]),
     list('The song', [['Click', 'Jump to a place'], ['Drag', 'Mark a section. Hold Shift for beats, double-click to clear it'], ['N, M', 'Section start and end, where you are'], ['L, O', 'Loop the section, or punch: record only inside it'], ['Home', 'Back to the start']]),
-    list('Keys', [['Space', 'Run or stop the clock'], ['R', 'Record the sound, and stop'], ['A', 'Show or hide the song'], ['T', 'Tap the tempo'], ['C', 'Fade the cables'], ['Ctrl Z, Ctrl Y', 'Undo, redo'], ['Ctrl S, Ctrl O', 'Save, or open a file'], ['Esc', 'Drop the cable in your hand']]));
+    list('Keys', [['Space', 'Run or stop the clock'], ['R', 'Record the sound, and stop'], ['A', 'Show or hide the song'], ['T', 'Tap the tempo'], ['C', 'Fade the cables'], ['B', 'Map knobs to a MIDI controller'], ['Ctrl Z, Ctrl Y', 'Undo, redo'], ['Ctrl S, Ctrl O', 'Save, or open a file'], ['Esc', 'Drop the cable in your hand']]));
   box.append(el('h2', '', 'How it works'), cols, shut); sheet.append(box); app.append(sheet);
   help.addEventListener('click', () => sheet.showModal());
 
@@ -125,6 +144,7 @@ async function open() {
       case 'o': deck.togglePunch(); break;
       case 'r': void setRec(!host.take); break;
       case 't': doTap(); break;
+      case 'b': midi.flip(); break;
       case 'c': doFade(); break;
       case '?': sheet.showModal(); break;
       case 'enter': if (t === bpm) bpm.blur(); break;
@@ -136,7 +156,7 @@ async function open() {
   // ---- Lights
   let dirty = false, was = '';
   host.onReport = (r) => {
-    store.hear(r); running = r.running; dirty = true; view.lights(r.lights);
+    const current = store.hear(r); running = r.running; dirty = true; if (current) view.lights(r.lights);
     if (r.load !== undefined) { load.textContent = `Audio load ${Math.round(r.load * 100)}%`; load.classList.toggle('high', r.load > 0.7); }
   };
   const frame = () => {

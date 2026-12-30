@@ -15,6 +15,8 @@ export class Master {
   jumped = false;
   /** Where the loop was left, for the one sample in which it goes round, or -1. */
   wrapped = -1;
+  /** What is being played on a MIDI keyboard. note: in octaves above C4. */
+  readonly keys = { note: 0, on: false, vel: 0, bend: 0, mod: 0 };
   private starting = false; private moved = false;
   private inc: number;
   private fs: number;

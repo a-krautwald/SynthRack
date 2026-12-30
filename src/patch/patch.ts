@@ -28,6 +28,11 @@ export const cableKey = (c: Cable) => `${c.to}.${c.in}`;
 
 const num = (x: unknown, lo: number, hi: number, or: number) => typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : or;
 
+/** The same modules are numbered from the top left, 1 for the first. */
+export const nth = (p: Patch, m: Module): number => 1 + p.modules.filter((o) => o.type === m.type && (o.row < m.row || (o.row === m.row && o.x < m.x))).length;
+/** Its name, with the number if there are more of them. */
+export const titleOf = (p: Patch, m: Module): string => p.modules.some((o) => o !== m && o.type === m.type) ? `${defOf(m).name} ${nth(p, m)}` : defOf(m).name;
+
 /** Is there room for a module here? */
 export function free(ms: readonly Module[], row: number, x: number, w: number, but?: string): boolean {
   return x >= 0 && x + w <= WIDTH && ms.every((m) => m.id === but || m.row !== row || x >= m.x + defOf(m).w || x + w <= m.x);

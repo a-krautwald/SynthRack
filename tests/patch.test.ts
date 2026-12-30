@@ -30,6 +30,7 @@ for (const s of STARTERS) test(`starter ${s.name} is complete, and makes a sound
   for (const m of p.modules) for (const k of Object.keys(m.params)) assert.ok(defOf(m).params.some((x) => x.id === k), `${m.type} has no ${k}`);
   const r = new Rack(48000), L = new Float32Array(96000), R = new Float32Array(96000); r.wire(wiring(p)); r.tempo(p.bpm, p.swing); r.run(true);
   for (let i = 0; i < L.length; i += 128) r.render(L.subarray(i, i + 128), R.subarray(i, i + 128), Math.min(128, L.length - i));
+  if (p.modules.some((m) => m.type === 'keys')) { r.master.keys.on = true; for (let i = 0; i < L.length; i += 128) r.render(L.subarray(i, i + 128), R.subarray(i, i + 128), Math.min(128, L.length - i)); }
   const top = L.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
   if (p.cables.length) assert.ok(top > 0.2 && top < 0.98, `peaks at ${top}`); else assert.equal(top, 0);
 });

@@ -35,6 +35,14 @@ const DRAWINGS: Record<string, string> = {
   drive: faint('<path d="M60 268 C18 262 14 214 38 178 C40 196 50 200 52 192 C44 150 66 128 74 104 C76 140 108 172 106 214 C105 246 90 264 60 268 Z M60 262 C42 254 44 230 60 212 C62 226 80 232 76 248 C74 256 68 261 60 262 Z"/>'),
   kick: faint(rings(68, 112, [22, 40, 58, 63]) + '<path d="M22 168 L10 196 M114 168 L126 196"/>'),
   hat: faint('<path d="M8 176 C40 160 96 160 128 176 C96 184 40 184 8 176 Z M8 196 C40 186 96 186 128 196 C96 212 40 212 8 196 Z M68 40 V164 M68 211 V345 M68 330 L40 350 M68 330 L96 350"/>'),
+  snare: faint(`${rings(68, 112, [60, 52])}<path d="M18 236 H118 M18 330 H118"/><path d="${Array.from({ length: 26 }, (_, i) => `${i ? 'L' : 'M'}${20 + i * 3.8} ${i % 2 ? 346 : 324}`).join('')}"/>`),
+  clap: faint('<path d="M34 262 C20 236 20 214 30 196 L30 156 M30 196 L42 150 M42 192 L56 148 M54 194 L69 156 M64 204 L78 176 M34 262 L62 262 C74 244 74 224 78 176"/><path d="M14 146 L6 134 M30 134 L28 120 M52 130 L54 116 M74 136 L82 124 M90 158 L101 152"/>'),
+  tom: faint('<ellipse cx="68" cy="66" rx="58" ry="24"/><path d="M10 66 V228 C20 262 116 262 126 228 V66 M10 96 C30 124 106 124 126 96"/><path d="M28 112 V232 M68 118 V250 M108 112 V232"/>'),
+  quant: faint(`<path d="M8 208 ${Array.from({ length: 6 }, (_, i) => `H${28 + i * 20} V${196 - i * 24}`).join(' ')}"/><path d="M8 210 C50 200 86 120 128 56"/>`),
+  keys: faint(`<path d="M10 176 H110 V350 H10 Z ${[1, 2, 3, 4, 5, 6].map((n) => `M${10 + n * 100 / 7} ${[3].includes(n) ? 176 : 262} V350`).join(' ')}"/>`) + `<g class="faint solid">${[1, 2, 4, 5, 6].map((n) => `<rect x="${5.5 + n * 100 / 7}" y="176" width="9" height="86"/>`).join('')}</g>`,
+  echo: faint(`${rings(50, 236, [34, 12])}${rings(132, 236, [34, 12])}<path d="M50 270 L74 300 H108 L132 270 M50 202 H132"/>${[0, 1, 2].map((n) => { const a = n * 2.094; return `<path d="M${f(50 + 15 * Math.sin(a))} ${f(236 + 15 * Math.cos(a))}L${f(50 + 30 * Math.sin(a))} ${f(236 + 30 * Math.cos(a))}M${f(132 + 15 * Math.sin(a))} ${f(236 + 15 * Math.cos(a))}L${f(132 + 30 * Math.sin(a))} ${f(236 + 30 * Math.cos(a))}"/>`; }).join('')}`),
+  spring: `<path d="M8 200 ${Array.from({ length: 14 }, (_, i) => { const x = 14 + i * 9; return `C${x} 178 ${x + 11} 178 ${x + 8} 200 C${x + 5} 216 ${x + 1} 214 ${x + 5} 200`; }).join(' ')} H142"/>`,
+  phaser: faint([0, 1, 2, 3, 4].map((n) => wave(0, 135, (t) => 196 + n * 9 + 26 * Math.sin(t * Math.PI * 2 + n * 0.55))).join('')),
   out: '<path class="solid" d="M66 134 h8 l10 -9 v28 l-10 -9 h-8 Z"/><path d="M90 132 Q95 139 90 146 M96 127 Q105 139 96 151"/>',
 };
 export function drawing(d: ModuleDef): SVGSVGElement {

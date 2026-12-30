@@ -1,5 +1,8 @@
 import { Blep, Edge, Noise, pole, rail, SoftClip } from './dsp.ts';
-import { MODULE, RATES, STEPS } from './defs.ts';
+import { MODULE, RATES, SCALES, STEPS } from './defs.ts';
+import { TapeEcho } from './effects/echo.ts';
+import { Phaser } from './effects/phaser.ts';
+import { SpringReverb } from './effects/spring.ts';
 import type { Master } from './master.ts';
 
 const TAU = 2 * Math.PI, C4 = 261.6256;
@@ -349,6 +352,107 @@ class Hats extends Unit {
   }
 }
 
+class Snare extends Unit {
+  private e = new Edge(); private n = new Noise(909); private a = 0; private b = 0; private body = 0; private wires = 0; private sweep = 0; private loud = 1; private kb = 0; private kw = 0; private lo = 0; private hi = 0; private kl = 0; private kh = 0;
+  slow() { const d = this.p[1] * this.fs; this.kb = Math.exp(-5 / (d * 0.7)); this.kw = Math.exp(-5 / d); this.kl = pole(500 + 1500 * this.p[3], this.fs); this.kh = pole(3000 * Math.pow(5, this.p[3]), this.fs); }
+  tick() {
+    if (this.e.tick(this.i[0])) { this.a = this.b = 0; this.body = this.wires = this.sweep = 1; this.loud = this.i[1] > 1.5 ? 1.4 : 1; this.lit[0] = 1; }
+    if (this.wires < 1e-5) { this.o[0] = 0; return; }
+    const f = this.p[0] * Math.pow(2, this.i[2] + this.sweep * 0.7) / this.fs, w = this.p[2];
+    this.a = (this.a + f) % 1; this.b = (this.b + f * 1.62) % 1; this.body *= this.kb; this.wires *= this.kw; this.sweep *= 0.9975;
+    const x = this.n.next(); this.lo += (x - this.lo) * this.kl; this.hi += (x - this.lo - this.hi) * this.kh;
+    const y = (Math.sin(TAU * this.a) + 0.55 * Math.sin(TAU * this.b)) * this.body * (1 - w * 0.75) + this.hi * this.wires * w * 1.9;
+    this.o[0] = 6 * Math.tanh(y * 1.1 * this.loud);
+  }
+}
+
+class Clap extends Unit {
+  private e = new Edge(); private n = new Noise(707); private t = 1e9; private v = 0; private a = 0; private b = 0; private fall = 0; private loud = 1; private g = 0;
+  slow() { this.fall = Math.exp(-5 / (this.p[0] * this.fs)); this.g = Math.tan(Math.PI * this.p[1] / this.fs); }
+  tick() {
+    if (this.e.tick(this.i[0])) { this.t = 0; this.v = 1; this.loud = this.i[1] > 1.5 ? 1.4 : 1; this.lit[0] = 1; }
+    const s = this.t++ / this.fs;
+    if (s > 0.03) this.v *= this.fall;
+    if (this.v < 1e-5) { this.v = 0; this.o[0] = 0; return; }
+    // Three quick slaps, and then the room.
+    const env = s < 0.03 ? Math.exp(-(s % 0.0101) * 260) : this.v, x = this.n.next() * env, g = this.g, k = 0.55;
+    const hp = (x - (g + k) * this.a - this.b) / (1 + g * (g + k)), v = g * hp, bp = v + this.a, w = g * bp, lp = w + this.b; this.a = bp + v; this.b = lp + w;
+    this.o[0] = 6 * Math.tanh((bp * 2.4 + hp * 0.25) * this.loud);
+  }
+}
+
+class Tom extends Unit {
+  private e = new Edge(); private n = new Noise(606); private ph = 0; private amp = 0; private sweep = 0; private hit = 0; private lp = 0; private loud = 1; private kd = 0; private ks = 0;
+  slow() { this.kd = Math.exp(-5 / (this.p[1] * this.fs)); this.ks = Math.exp(-1 / ((0.02 + this.p[1] * 0.18) * this.fs)); }
+  tick() {
+    if (this.e.tick(this.i[0])) { this.ph = 0; this.amp = this.sweep = this.hit = 1; this.loud = this.i[1] > 1.5 ? 1.4 : 1; this.lit[0] = 1; }
+    if (this.amp < 1e-5) { this.o[0] = 0; return; }
+    const p = this.p; this.ph = (this.ph + Math.min(0.4, p[0] * Math.pow(2, this.i[2] + this.sweep * p[2] * 3.5) / this.fs)) % 1;
+    this.amp *= this.kd; this.sweep *= this.ks; this.hit *= 0.9988; this.lp += (this.n.next() - this.lp) * 0.3;
+    this.o[0] = 6 * Math.tanh((Math.sin(TAU * this.ph) * this.amp + this.lp * p[3] * (this.hit * 1.4 + this.amp * 0.25)) * 1.15 * this.loud);
+  }
+}
+
+class Quantiser extends Unit {
+  private e = new Edge(); private semi = NaN; private pulse = 0; private set = '';
+  private notes: number[] = [];
+  slow() {
+    const scale = Math.round(this.goal[0]), root = Math.round(this.goal[1]), k = `${scale} ${root}`; if (k === this.set) return;
+    this.set = k; this.notes = []; for (let o = -11; o <= 11; o++) for (const n of SCALES[scale].notes) this.notes.push(o * 12 + root + n); this.semi = NaN;
+  }
+  private nearest(x: number) { let a = 0, b = this.notes.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (this.notes[m] <= x) a = m; else b = m; } return x - this.notes[a] <= this.notes[b] - x ? this.notes[a] : this.notes[b]; }
+  tick() {
+    const hit = this.on[1] ? this.e.tick(this.i[1]) : true;
+    if (hit || Number.isNaN(this.semi)) {
+      const x = this.i[0] * this.p[2] * 12, n = this.nearest(x);
+      // Halfway between two notes it stays where it is, instead of trembling.
+      if (Number.isNaN(this.semi) || (n !== this.semi && (this.on[1] || Math.abs(x - this.semi) > Math.abs(x - n) + 0.2))) { this.semi = n; this.pulse = 0.01 * this.fs; this.lit[0] = 1; }
+      else if (this.on[1] && hit) this.pulse = 0.01 * this.fs;
+    }
+    this.o[0] = this.semi / 12 + Math.round(this.goal[3]); this.o[1] = this.pulse > 0 ? 10 : 0; if (this.pulse > 0) this.pulse--;
+  }
+}
+
+class Keys extends Unit {
+  private v = 0; private slide = 1;
+  slow() { this.slide = this.p[1] < 0.005 ? 1 : 1 - Math.exp(-4 / (this.p[1] * this.p[1] * 2 * this.fs)); }
+  tick() {
+    const k = this.m.keys; this.v += (k.note - this.v) * this.slide;
+    this.o[0] = this.v + k.bend / 6 + Math.round(this.goal[0]); this.o[1] = k.on ? 10 : 0; this.o[2] = k.vel * 8; this.o[3] = k.mod * 8; if (k.on) this.lit[0] = 1;
+  }
+}
+
+class Echo extends Unit {
+  private e = new TapeEcho(this.fs); private first = true;
+  slow() { this.e.tone(this.p[4]); }
+  tick() {
+    const p = this.p, i = this.i; let ms = p[0];
+    if (this.goal[2] > 0.5) { ms = RATES[Math.round(this.goal[1])].beats * 60000 / this.m.bpm; while (ms > 2500) ms /= 2; }
+    if (i[1]) ms *= Math.pow(2, -i[1]);
+    ms = Math.min(2500, Math.max(3, ms)); if (this.first) { this.first = false; this.e.at(ms); }
+    const x = i[2] / 5, wet = this.e.tick(x, ms, Math.min(1.25, Math.max(0, p[3] + i[0] * 0.1)), p[5]), a = Math.abs(wet);
+    this.o[0] = wet * 5; this.o[1] = rail((x * Math.min(1, 2 - 2 * p[6]) + wet * Math.min(1, 2 * p[6])) * 5);
+    if (a > this.lit[0]) this.lit[0] = Math.min(1, a);
+  }
+}
+
+class Spring extends Unit {
+  private r = new SpringReverb(this.fs); private e = new Edge(); private still = 1e9;
+  slow() { this.r.set(this.p[0], this.p[1]); }
+  tick() {
+    const x = this.i[0] / 5, m = this.p[2], dry = x * Math.min(1, 2 - 2 * m) * 5, wet = Math.min(1, 2 * m) * 5;
+    if (this.e.tick(this.i[1])) { this.r.kick(); this.still = 0; }
+    // The springs are a lot of work, so they rest when nothing is moving.
+    if (Math.abs(x) > 1e-5 || Math.abs(this.r.outL) > 1e-5) this.still = 0; else if (this.still++ > this.fs) { this.o[0] = this.o[1] = dry; return; }
+    this.r.tick(x); this.o[0] = rail(dry + this.r.outL * wet); this.o[1] = rail(dry + this.r.outR * wet);
+  }
+}
+
+class PhaserUnit extends Unit {
+  private f = new Phaser(this.fs);
+  tick() { const p = this.p, x = this.i[0] / 5; this.f.tick(x, x, Math.min(30, p[0] * Math.pow(2, this.i[1])), p[1], p[2], p[3]); this.o[0] = this.f.l * 5; this.o[1] = this.f.r * 5; }
+}
+
 export class Output extends Unit {
   L = 0; R = 0; peakL = 0; peakR = 0;
   private dl = 0; private dr = 0;
@@ -363,6 +467,6 @@ export class Output extends Unit {
 
 const KINDS: Record<string, new (type: string, fs: number, m: Master) => Unit> = {
   clock: Clock, seq: Sequencer, trig: Triggers, vco: Vco, noise: NoiseUnit, ladder: Ladder, svf: Svf, env: Envelope, vca: Vca, lfo: Lfo,
-  mix: Mixer, fold: Fold, ring: Ring, drive: Drive, att: Attenuverter, kick: Kick, hat: Hats, out: Output,
+  mix: Mixer, fold: Fold, ring: Ring, drive: Drive, att: Attenuverter, kick: Kick, hat: Hats, snare: Snare, clap: Clap, tom: Tom, quant: Quantiser, keys: Keys, echo: Echo, spring: Spring, phaser: PhaserUnit, out: Output,
 };
 export const makeUnit = (type: string, fs: number, m: Master): Unit => new KINDS[type](type, fs, m);

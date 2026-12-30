@@ -16,6 +16,7 @@ export type ToEngine =
   | { t: 'rec'; on: boolean; mode: Mode; safe: string[] }
   | { t: 'lanes'; turn: number; lanes: [string, number, Moves][] }
   | { t: 'tempo'; bpm: number; swing: number }
+  | { t: 'keys'; note: number; on: boolean; vel: number; bend: number; mod: number }
   | { t: 'tape'; on: boolean };
 /** A stretch of the recording. */
 export interface Reel { L: Float32Array; R: Float32Array; last: boolean }
@@ -55,6 +56,7 @@ class RackProcessor extends AudioWorkletProcessor {
         case 'section': this.r.section(m.from, m.to, m.loop, m.punch); break;
         case 'rec': this.r.auto.setRecording(m.on, m.mode, m.safe, this.r.master.beat); break;
         case 'lanes': this.r.lanes(m.lanes); this.turn = m.turn; this.forget(); break;
+        case 'keys': { const k = this.r.master.keys; k.note = m.note; k.on = m.on; k.vel = m.vel; k.bend = m.bend; k.mod = m.mod; break; }
         case 'tape': if (m.on !== !!this.reel) this.wind(!m.on); break;
       }
     };

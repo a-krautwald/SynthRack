@@ -1,5 +1,5 @@
 import type { Mode } from '../engine/automation.ts';
-import { defOf, movesOf, valueOf, type Module } from '../patch/patch.ts';
+import { defOf, movesOf, titleOf, valueOf } from '../patch/patch.ts';
 import type { Store } from '../patch/store.ts';
 import { button, clamp01, el, tip } from './dom.ts';
 import { entry } from './library.ts';
@@ -22,7 +22,7 @@ export class Deck {
   reveal: (id: string, param: string) => void = () => {};
   private store: Store;
   private time = el('div', 'time'); private page = el('canvas'); private head = el('i', 'head'); private red = el('i', 'redzone');
-  private rec = button('Record moves', 'P', 'rec moves'); private loop = button('Loop', 'L', 'lit'); private punch = button('Punch', 'O', 'lit hot');
+  readonly rec = button('Record moves', 'P', 'rec moves'); readonly loop = button('Loop', 'L', 'lit'); readonly start = button('To start', 'Home'); private punch = button('Punch', 'O', 'lit hot');
   private from = button('Section start', 'N'); private to = button('Section end', 'M'); private wipe = button('Clear all moves'); private arms = button('Arm all');
   private pick = button('', '', 'proj few'); private menu = el('div', 'menu'); private modes = new Map<Mode, HTMLButtonElement>();
   private bars = 16; private since = -1; private stale = true;
@@ -32,7 +32,7 @@ export class Deck {
     this.node.setAttribute('aria-label', 'Song and recorded moves');
     this.time.tabIndex = 0; this.time.setAttribute('role', 'slider'); this.time.setAttribute('aria-label', 'Position in the song'); this.time.setAttribute('aria-valuemin', '1');
     this.time.append(this.page, this.red, this.head);
-    const home = button('To start', 'Home'), row = el('div', 'line'), group = el('div', 'group'); group.setAttribute('role', 'group'); group.setAttribute('aria-label', 'How moves are recorded');
+    const home = this.start, row = el('div', 'line'), group = el('div', 'group'); group.setAttribute('role', 'group'); group.setAttribute('aria-label', 'How moves are recorded');
     for (const [m, name, about] of MODES) {
       const b = button(name, '', 'lit'); this.modes.set(m, b); group.append(b);
       b.addEventListener('click', () => { s.record(s.recording, m); this.say(about); });
@@ -89,17 +89,12 @@ export class Deck {
   }
 
   // ---- Moves in words
-  /** Two of the same module are told apart by a number, counted from the top left. */
-  private name(m: Module) {
-    const all = this.store.patch.modules.filter((o) => o.type === m.type).sort((a, b) => a.row - b.row || a.x - b.x), n = defOf(m).name;
-    return all.length > 1 ? `${n} ${1 + all.indexOf(m)}` : n;
-  }
   private list() {
     const s = this.store, keys = Object.keys(s.patch.moves); this.menu.replaceChildren(el('h3', '', 'Recorded moves'));
     if (!keys.length) this.menu.append(el('p', 'fine', 'Nothing yet. Press Record moves, then Run, and turn a knob'));
     for (const m of s.patch.modules) for (const d of defOf(m).params) {
       const l = movesOf(s.patch, m.id, d.id), k = `${m.id}.${d.id}`; if (!l.t.length) continue;
-      const a = 1 + Math.floor(l.t[0] / BAR), b = 1 + Math.floor(l.t[l.t.length - 1] / BAR), name = `${this.name(m)}: ${d.name}`;
+      const a = 1 + Math.floor(l.t[0] / BAR), b = 1 + Math.floor(l.t[l.t.length - 1] / BAR), name = `${titleOf(s.patch, m)}: ${d.name}`;
       const e = entry(name, a === b ? `Bar ${a}` : `Bars ${a} to ${b}`, () => { this.menu.hidePopover(); this.reveal(m.id, d.id); }, () => { s.clear(k, true); this.list(); this.say(`The moves of ${name} are cleared. Ctrl Z brings them back`); });
       e.style.setProperty('--c', bright(defOf(m).colour)); e.classList.add('lane'); this.menu.append(e);
     }

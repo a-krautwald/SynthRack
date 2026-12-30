@@ -5,7 +5,7 @@
 export type Signal = 'audio' | 'cv' | 'gate';
 /** knob, small, big: rotary. slider: short vertical. pad: lit push button. switch: a few named positions. */
 export type Look = 'knob' | 'small' | 'big' | 'slider' | 'pad' | 'switch';
-export type Family = 'time' | 'voice' | 'shape' | 'noise';
+export type Family = 'time' | 'voice' | 'shape' | 'noise' | 'drum' | 'space';
 
 export interface ParamDef {
   id: string; label: string;
@@ -79,6 +79,13 @@ TRACKS.forEach((t, r) => {
 for (let s = 0; s < STEPS; s++) trigLights.push({ x: TX + s * COL, y: 48 });
 
 const lampRow = (xs: number[], y: number): LightDef[] => xs.map((x) => ({ x, y }));
+
+/** Scales of the quantiser, in semitones above the key. */
+export const SCALES: readonly { name: string; notes: readonly number[] }[] = [
+  { name: 'Every note', notes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }, { name: 'Minor', notes: [0, 2, 3, 5, 7, 8, 10] }, { name: 'Major', notes: [0, 2, 4, 5, 7, 9, 11] },
+  { name: 'Minor pentatonic', notes: [0, 3, 5, 7, 10] }, { name: 'Phrygian', notes: [0, 1, 3, 5, 7, 8, 10] }, { name: 'Dorian', notes: [0, 2, 3, 5, 7, 9, 10] },
+  { name: 'Harmonic minor', notes: [0, 2, 3, 5, 7, 8, 11] }, { name: 'Whole tone', notes: [0, 2, 4, 6, 8, 10] }, { name: 'Minor chord', notes: [0, 3, 7] }, { name: 'Fifths', notes: [0, 7] }, { name: 'Octaves', notes: [0] },
+];
 
 export const MODULES: readonly ModuleDef[] = [
   {
@@ -221,7 +228,7 @@ export const MODULES: readonly ModuleDef[] = [
     ins: [1, 2, 3].map((n) => j(`i${n}`, 'In', 'cv', 30, 32 + n * 88, `Input ${n}. Five volts if empty`)), outs: [1, 2, 3].map((n) => j(`o${n}`, 'Out', 'cv', 90, 32 + n * 88, `Output ${n}`)), lights: [], texts: [],
   },
   {
-    type: 'kick', name: 'Kick', colour: '#d98f8d', family: 'noise', w: 9, blurb: 'A techno kick drum, from a soft thud to a distorted slam',
+    type: 'kick', name: 'Kick', colour: '#d98f8d', family: 'drum', w: 9, blurb: 'A techno kick drum, from a soft thud to a distorted slam',
     params: [
       p('tune', 'Tune', 'knob', 36, 76, 28, 110, 46, hz, { log: true }), p('dec', 'Decay', 'knob', 98, 76, 0.05, 3, 0.45, ms, { log: true }),
       p('punch', 'Punch', 'knob', 36, 146, 0, 1, 0.55, pct), p('drive', 'Drive', 'knob', 98, 146, 0, 1, 0.3, pct, { colour: 'red' }),
@@ -229,12 +236,65 @@ export const MODULES: readonly ModuleDef[] = [
     ins: [j('trg', 'Trigger', 'gate', 36, 224), j('acc', 'Accent', 'gate', 98, 224), j('cv', 'Tune', 'cv', 36, 300, 'Tune, one volt per octave')], outs: [j('out', 'Out', 'audio', 98, 300)], lights: lampRow([68], 252), texts: [],
   },
   {
-    type: 'hat', name: 'Hats', colour: '#e6e6e2', family: 'noise', w: 9, blurb: 'Closed and open hi-hats. Closed cuts off open',
+    type: 'hat', name: 'Hats', colour: '#e6e6e2', family: 'drum', w: 9, blurb: 'Closed and open hi-hats. Closed cuts off open',
     params: [
       p('tone', 'Tone', 'knob', 36, 76, 0, 1, 0.5, pct), p('metal', 'Metal', 'knob', 98, 76, 0, 1, 0.6, pct, { name: 'Metal or noise' }),
       p('dc', 'Closed', 'knob', 36, 146, 0.01, 0.3, 0.04, ms, { log: true, name: 'Closed decay' }), p('do', 'Open', 'knob', 98, 146, 0.05, 2, 0.3, ms, { log: true, name: 'Open decay' }),
     ],
     ins: [j('c', 'Closed', 'gate', 36, 224), j('o', 'Open', 'gate', 98, 224), j('acc', 'Accent', 'gate', 36, 300)], outs: [j('out', 'Out', 'audio', 98, 300)], lights: lampRow([68], 252), texts: [],
+  },
+  {
+    type: 'snare', name: 'Snare', colour: '#d9a9c4', family: 'drum', w: 9, blurb: 'A drum skin and rattling wires, from a tight tap to a burst of noise',
+    params: [
+      p('tune', 'Tune', 'knob', 36, 76, 90, 420, 185, hz, { log: true }), p('dec', 'Decay', 'knob', 98, 76, 0.04, 1.2, 0.2, ms, { log: true }),
+      p('snap', 'Wires', 'knob', 36, 146, 0, 1, 0.6, pct, { name: 'Drum or wires' }), p('tone', 'Tone', 'knob', 98, 146, 0, 1, 0.5, pct),
+    ],
+    ins: [j('trg', 'Trigger', 'gate', 36, 224), j('acc', 'Accent', 'gate', 98, 224), j('cv', 'Tune', 'cv', 36, 300, 'Tune, one volt per octave')], outs: [j('out', 'Out', 'audio', 98, 300)], lights: lampRow([68], 252), texts: [],
+  },
+  {
+    type: 'clap', name: 'Clap', colour: '#f2a36b', family: 'drum', w: 7, blurb: 'Many hands, not quite together, in a small room',
+    params: [p('dec', 'Decay', 'knob', 52, 78, 0.04, 1.5, 0.22, ms, { log: true }), p('tone', 'Tone', 'knob', 52, 148, 400, 4000, 1150, hz, { log: true })],
+    ins: [j('trg', 'Trigger', 'gate', 30, 222), j('acc', 'Accent', 'gate', 75, 222)], outs: [j('out', 'Out', 'audio', 52, 300)], lights: lampRow([52], 252), texts: [],
+  },
+  {
+    type: 'tom', name: 'Tom', colour: '#3f3a78', family: 'drum', w: 9, blurb: 'Toms, congas and laser zaps. Patch a pitch into Tune to play it',
+    params: [
+      p('tune', 'Tune', 'knob', 36, 76, 40, 1200, 120, hz, { log: true }), p('dec', 'Decay', 'knob', 98, 76, 0.03, 2, 0.28, ms, { log: true }),
+      p('bend', 'Bend', 'knob', 36, 146, 0, 1, 0.3, pct, { name: 'Pitch drop', colour: 'blue' }), p('skin', 'Skin', 'knob', 98, 146, 0, 1, 0.25, pct, { name: 'Noise of the skin' }),
+    ],
+    ins: [j('trg', 'Trigger', 'gate', 36, 224), j('acc', 'Accent', 'gate', 98, 224), j('cv', 'Tune', 'cv', 36, 300, 'Tune, one volt per octave')], outs: [j('out', 'Out', 'audio', 98, 300)], lights: lampRow([68], 252), texts: [],
+  },
+  {
+    type: 'quant', name: 'Quantiser', colour: '#4fa39a', family: 'time', w: 9, blurb: 'Moves any voltage to the nearest note of a scale. Random voltages become tunes',
+    params: [
+      p('scale', 'Scale', 'knob', 36, 80, 0, SCALES.length - 1, 1, (v) => SCALES[Math.round(v)].name, { whole: true, colour: 'cream' }), p('root', 'Key', 'knob', 98, 80, 0, 11, 0, (v) => NOTES[Math.round(v)], { whole: true, colour: 'cream' }),
+      p('range', 'Range', 'knob', 36, 152, 0, 1, 1, pct, { name: 'How much of the voltage counts' }), p('oct', 'Octave', 'knob', 98, 152, -3, 3, 0, (v) => `${v > 0 ? '+' : ''}${Math.round(v)}`, { whole: true }),
+    ],
+    ins: [j('in', 'In', 'cv', 36, 232), j('trg', 'Hold', 'gate', 98, 232, 'When to take a new note. All the time if empty')], outs: [j('cv', 'Pitch', 'cv', 36, 304), j('trg', 'New', 'gate', 98, 304, 'A pulse at every new note')], lights: lampRow([68], 268), texts: [],
+  },
+  {
+    type: 'keys', name: 'MIDI notes', colour: '#4b63b8', family: 'time', w: 8, blurb: 'Play the rack from a MIDI keyboard',
+    params: [p('oct', 'Octave', 'knob', 60, 80, -4, 4, 0, (v) => `${v > 0 ? '+' : ''}${Math.round(v)}`, { whole: true, colour: 'cream' }), p('glide', 'Glide', 'small', 60, 146, 0, 1, 0, pct)],
+    ins: [], outs: [j('cv', 'Pitch', 'cv', 34, 226), j('gate', 'Gate', 'gate', 86, 226), j('vel', 'Velocity', 'cv', 34, 300, 'How hard the key was struck'), j('mod', 'Mod', 'cv', 86, 300, 'Modulation wheel')], lights: lampRow([60], 46), texts: [],
+  },
+  {
+    type: 'echo', name: 'Tape echo', colour: '#2a6a38', family: 'space', w: 12, blurb: 'Repeats on worn tape. Above 100% feedback it takes off by itself',
+    params: [
+      p('time', 'Time', 'big', 50, 84, 30, 1500, 420, (v) => `${Math.round(v)} ms`, { log: true, colour: 'cream' }), p('beat', 'Beats', 'knob', 130, 76, 3, 9, 5, (v) => RATES[Math.round(v)].name, { whole: true, name: 'Time when locked to the tempo' }),
+      sw('sync', 'Follow', 134, 142, ['Time', 'Tempo'], 1), p('fb', 'Feedback', 'knob', 42, 160, 0, 1.2, 0.5, pct, { colour: 'red' }), p('tone', 'Tone', 'small', 90, 170, 800, 10000, 4500, hz, { log: true }),
+      p('wow', 'Wow', 'small', 90, 217, 0, 1, 0.3, pct, { name: 'Wow and flutter' }), p('mix', 'Mix', 'small', 140, 217, 0, 1, 0.35, pct, { name: 'Dry or echo' }),
+    ],
+    ins: [j('fb', 'Feed', 'cv', 38, 252, 'Feedback'), j('time', 'Time', 'cv', 90, 282, 'Time, one volt per octave'), j('in', 'In', 'audio', 38, OUT)], outs: [j('wet', 'Echo', 'audio', 90, 330, 'Only the echo'), j('out', 'Out', 'audio', 142, OUT)], lights: lampRow([142], 270), texts: [],
+  },
+  {
+    type: 'spring', name: 'Spring reverb', colour: '#c9c06a', family: 'space', w: 10, blurb: 'Three springs in a tank. Send a pulse into Kick to thump it',
+    params: [p('dec', 'Decay', 'big', 50, 86, 0, 1, 0.55, pct, { colour: 'cream' }), p('tone', 'Tone', 'knob', 114, 76, 0, 1, 0.6, pct), p('mix', 'Mix', 'knob', 114, 146, 0, 1, 0.35, pct, { name: 'Dry or reverb' })],
+    ins: [j('in', 'In', 'audio', 40, 256), j('kick', 'Kick', 'gate', 110, 256, 'Thumps the tank')], outs: [j('l', 'Left', 'audio', 40, OUT), j('r', 'Right', 'audio', 110, OUT)], lights: [], texts: [],
+  },
+  {
+    type: 'phaser', name: 'Phaser', colour: '#84489b', family: 'space', w: 9, blurb: 'A slow sweep through six stages, a little different on each side',
+    params: [p('rate', 'Rate', 'big', 46, 84, 0.03, 6, 0.2, hz, { log: true, colour: 'blue' }), p('depth', 'Depth', 'knob', 106, 76, 0, 1, 0.8, pct), p('fb', 'Feedback', 'knob', 102, 148, 0, 0.92, 0.55, pct), p('mix', 'Mix', 'knob', 38, 156, 0, 1, 1, pct, { name: 'Dry or phased' })],
+    ins: [j('in', 'In', 'audio', 36, 244), j('cv', 'Rate', 'cv', 100, 244, 'Rate, one volt per octave')], outs: [j('l', 'Left', 'audio', 36, OUT), j('r', 'Right', 'audio', 100, OUT)], lights: [], texts: [],
   },
   {
     type: 'out', name: 'Output', colour: '#42291b', family: 'shape', w: 11, blurb: 'To your speakers. Without this you hear nothing',

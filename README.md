@@ -2,7 +2,7 @@
 
 A modular synth in the browser. Take modules from the shelf, put them in a walnut cabinet, and patch them together with cables for techno, acid, noise and experiments.
 
-**Version 0.3.1.** Patch, play, record and overdub knob moves, save projects and presets, and record to WAV.
+**Version 0.4.0.** Patch 26 modules, record and overdub knob moves, play and control it over MIDI, save projects and presets, and record to WAV or MP3.
 
 Built for desktop Chrome with mouse and keyboard. Everything runs in the browser.
 
@@ -38,7 +38,7 @@ A green dot marks a control with moves, and it turns red while you write. The li
 
 - **Projects:** press **Save** and give the patch a name. It goes in the list at the top right, or in a `.synthrack` file you can back up and open on another computer. Open a file from the list, or drop it on the page. A dot after the name means that something has changed since you saved.
 - **Presets:** point at a module and press the button in its top left corner. There are ready-made settings, and you can save your own. They belong to the browser and not to the project.
-- **Sound:** press **Record**, and press it again to stop. You get a 24-bit WAV file of what comes out of the Output module, up to two hours long.
+- **Sound:** press **Record**, and press it again to stop. You get a 24-bit WAV file of what comes out of the Output module, up to two hours long. **MP3 too**, at the foot of the window, makes a 320 kbps MP3 of the last recording.
 
 Everything saved in the browser is gone if you clear its site data, so download what you want to be sure of.
 
@@ -54,18 +54,29 @@ Everything saved in the browser is gone if you clear its site data, so download 
 | A | Show or hide the song |
 | T | Tap the tempo |
 | C | Fade the cables |
+| B | Map knobs to a MIDI controller |
 | Ctrl Z, Ctrl Y | Undo, redo |
 | Esc | Put the cable in your hand back |
 | ? | Help |
+
+## MIDI
+
+Press **MIDI** at the foot of the window (or **B**), click a control, and move something on your controller. Every knob, switch and step can be mapped, and so can Run, Record, Tap, Record moves, To start and Loop. Press Esc when you are done.
+
+Mappings go by the module's place in the rack: the first ladder filter, the second oscillator, counted from the top left. So they work in every patch, and stay in your browser. Moves made on a controller are recorded like any others.
+
+To play notes, add the **MIDI notes** module, or open the MIDI lead patch. Needs desktop Chrome or Edge, which asks for permission the first time.
 
 ## Modules
 
 | | |
 |---|---|
-| **Time** | Clock, Acid sequencer, Trigger sequencer, LFO |
+| **Time** | Clock, Acid sequencer, Trigger sequencer, LFO, Quantiser, MIDI notes |
 | **Voice** | Oscillator, Ladder filter, Multimode filter |
 | **Shape** | Envelope, VCA, Mixer, Attenuverter, Output |
-| **Noise and drums** | Noise with sample and hold, Wavefolder, Ring mod, Drive, Kick, Hats |
+| **Noise** | Noise with sample and hold, Wavefolder, Ring mod, Drive |
+| **Drums** | Kick, Hats, Snare, Clap, Tom |
+| **Space** | Tape echo, Spring reverb, Phaser |
 
 The sequencers follow the master tempo by themselves. Patch something into their Clock socket and they follow that instead.
 
@@ -81,6 +92,7 @@ npm run build    # site in dist/
 ```
 
 - `src/engine` is the audio engine, with no browser dependencies. `automation.ts` records and plays the moves. `defs.ts` describes every module once: its controls, sockets and where they sit. `units.ts` has what each one does to the sound.
+- `src/engine/effects` has the echo, spring and phaser from [DanskDubber](https://github.com/a-krautwald/DanskDubber).
 - `src/patch` holds what a patch is, the starting patches, and the store that every change goes through.
 - `src/ui` draws it. `art.ts` has the graphics printed on the panels.
 - `scripts/knobs.py` renders the knobs and `scripts/textures.py` the metal and enamel. Their results are kept in `src/art`, so you only need Python to change them.

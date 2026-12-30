@@ -32,6 +32,13 @@ export const FACTORY: Readonly<Record<string, readonly [name: string, settings: 
   drive: [['Tape', { amt: 0.25, tone: 8000 }], ['Wall of fuzz', { amt: 0.8, mode: 1, tone: 5000, lvl: 0.55 }], ['Old sampler', { amt: 0.3, mode: 2, tone: 7000 }], ['Destroyed', { amt: 0.75, mode: 2, tone: 12000 }]],
   kick: [['Deep', { tune: 42, dec: 0.8, punch: 0.4, drive: 0.1 }], ['Hard', { tune: 48, dec: 0.45, punch: 0.75, drive: 0.75 }], ['Rumble', { tune: 36, dec: 1.8, punch: 0.5, drive: 0.55 }], ['Knock', { tune: 90, dec: 0.12, punch: 0.6, drive: 0.4 }]],
   hat: [['Crisp', { tone: 0.75, metal: 0.45, dc: 0.03, do: 0.22 }], ['Noise only', { tone: 0.5, metal: 0 }], ['Ride', { tone: 0.35, metal: 1, dc: 0.15, do: 1.4 }]],
+  snare: [['Tight', { tune: 210, dec: 0.1, snap: 0.5 }], ['Noise burst', { snap: 1, dec: 0.45, tone: 0.8 }], ['Big and low', { tune: 130, dec: 0.45, snap: 0.55, tone: 0.3 }]],
+  clap: [['Dry', { dec: 0.08 }], ['Big room', { dec: 0.7, tone: 900 }], ['Finger snap', { dec: 0.05, tone: 2600 }]],
+  tom: [['Floor tom', { tune: 75, dec: 0.55, bend: 0.25 }], ['Conga', { tune: 260, dec: 0.18, bend: 0.08, skin: 0.1 }], ['Laser', { tune: 160, dec: 0.3, bend: 1, skin: 0 }], ['Blip', { tune: 900, dec: 0.06, bend: 0.05, skin: 0 }]],
+  quant: [['Dark tune', { scale: 4, range: 0.3 }], ['Bass notes', { scale: 9, range: 0.25, oct: -2 }], ['Bleeps', { scale: 3, range: 0.6, oct: 1 }]],
+  echo: [['Dub', { sync: 1, beat: 5, fb: 0.78, tone: 2600, wow: 0.5 }], ['Slapback', { sync: 0, time: 110, fb: 0.15, tone: 6000 }], ['Taking off', { sync: 1, beat: 6, fb: 1.1, tone: 3200, mix: 0.5 }], ['Tin can', { sync: 0, time: 30, fb: 0.85, wow: 0, mix: 0.5 }]],
+  spring: [['Small amp', { dec: 0.3, tone: 0.7, mix: 0.25 }], ['Dub tank', { dec: 0.85, tone: 0.35, mix: 0.45 }], ['Only springs', { dec: 0.7, mix: 1 }]],
+  phaser: [['Slow and deep', { rate: 0.06, depth: 1, fb: 0.75 }], ['Gentle', { rate: 0.3, depth: 0.5, fb: 0.2, mix: 0.7 }], ['Underwater', { rate: 3.2, depth: 0.45, fb: 0.6 }]],
   clock: [['Triplets', { div: 7 }], ['Every other bar', { div: 1 }]],
 };
 
