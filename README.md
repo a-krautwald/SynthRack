@@ -2,7 +2,7 @@
 
 A modular synth in the browser. Take modules from the shelf, put them in a walnut cabinet, and patch them together with cables for techno, acid, noise and experiments.
 
-**Version 0.3.0.** Patch, play, record and overdub knob moves, save projects and presets, and record to WAV.
+**Version 0.3.1.** Patch, play, record and overdub knob moves, save projects and presets, and record to WAV.
 
 Built for desktop Chrome with mouse and keyboard. Everything runs in the browser.
 
