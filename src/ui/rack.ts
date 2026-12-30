@@ -1,6 +1,7 @@
 import { MODULE, MODULES } from '../engine/defs.ts';
 import { defOf, HEIGHT, MAX_ROWS, nearest, UNIT, WIDTH } from '../patch/patch.ts';
 import type { Store } from '../patch/store.ts';
+import { paint } from './art.ts';
 import { Cables } from './cables.ts';
 import { button, el, place, tip } from './dom.ts';
 import { panel, type Panel } from './panel.ts';
@@ -58,7 +59,7 @@ export class RackView {
     this.shelf.append(el('h2', '', 'Shelf'));
     const list = el('div', 'stock'); this.shelf.append(list);
     for (const f of ['time', 'voice', 'shape', 'noise'] as const) for (const d of MODULES.filter((m) => m.family === f)) {
-      const b = el('button', `item ${f}`); b.type = 'button'; b.append(el('i'), el('span', '', d.name)); list.append(b);
+      const b = el('button', 'item'); b.type = 'button'; paint(b, d); b.append(el('i'), el('span', '', d.name)); list.append(b);
       b.addEventListener('pointerenter', (e) => { if (!e.buttons) tip(b, d.blurb); }); b.addEventListener('pointerleave', () => tip(null));
       b.addEventListener('focus', () => { if (b.matches(':focus-visible')) tip(b, d.blurb); }); b.addEventListener('blur', () => tip(null));
       b.addEventListener('pointerdown', (e) => { if (!e.button) { e.preventDefault(); b.focus({ preventScroll: true }); this.drag(e, d.type, d.w * UNIT / 2, 40, null, () => this.addAnywhere(d.type)); } });
@@ -82,7 +83,7 @@ export class RackView {
       if (!moving) {
         if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 5) return;
         moving = true; tip(null); document.body.classList.add('carrying');
-        if (from) { carry = from.cloneNode(true) as HTMLElement; from.classList.add('lifted'); } else { carry = el('section', `mod ${MODULE.get(type)!.family}`); carry.append(el('h2', '', MODULE.get(type)!.name)); carry.style.width = `${w * UNIT}px`; carry.style.height = `${HEIGHT}px`; }
+        if (from) { carry = from.cloneNode(true) as HTMLElement; from.classList.add('lifted'); } else { carry = el('section', 'mod'); paint(carry, MODULE.get(type)!); carry.append(el('h2', '', MODULE.get(type)!.name)); carry.style.width = `${w * UNIT}px`; carry.style.height = `${HEIGHT}px`; }
         carry.classList.add('carry'); carry.style.setProperty('zoom', String(this.zoom)); document.body.append(carry);
       }
       place(carry!, e.clientX / this.zoom - gx, e.clientY / this.zoom - gy);

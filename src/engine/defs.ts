@@ -21,12 +21,14 @@ export interface ParamDef {
   format: (v: number) => string;
   colour?: Colour;
 }
-export type Colour = 'red' | 'amber' | 'blue' | 'cream' | 'black' | 'green';
+export type Colour = 'red' | 'amber' | 'blue' | 'cream' | 'black';
 export interface JackDef { id: string; label: string; name: string; kind: Signal; x: number; y: number }
 export interface LightDef { x: number; y: number }
 export interface TextDef { x: number; y: number; text: string; small?: boolean }
 export interface ModuleDef {
   type: string; name: string; family: Family; blurb: string;
+  /** The enamel on its panel. No two are alike, so that a module can be found by colour. */
+  colour: string;
   /** Width in rack units. */
   w: number;
   params: readonly ParamDef[]; ins: readonly JackDef[]; outs: readonly JackDef[];
@@ -80,7 +82,7 @@ const lampRow = (xs: number[], y: number): LightDef[] => xs.map((x) => ({ x, y }
 
 export const MODULES: readonly ModuleDef[] = [
   {
-    type: 'clock', name: 'Clock', family: 'time', w: 8, blurb: 'Pulses from the master tempo, for anything you want to patch in time',
+    type: 'clock', name: 'Clock', colour: '#b9b7ae', family: 'time', w: 8, blurb: 'Pulses from the master tempo, for anything you want to patch in time',
     params: [
       p('div', 'Any', 'knob', 60, 82, 0, 9, 5, (v) => RATES[Math.round(v)].name, { whole: true, name: 'Rate of the Any output' }),
       p('width', 'Width', 'small', 60, 144, 0.05, 0.95, 0.5, pct, { name: 'Pulse width' }),
@@ -90,7 +92,7 @@ export const MODULES: readonly ModuleDef[] = [
     lights: lampRow([60], 46), texts: [],
   },
   {
-    type: 'seq', name: 'Acid sequencer', family: 'time', w: 40, blurb: 'Sixteen steps of notes with accent and slide. Follows the master clock until you patch another one in',
+    type: 'seq', name: 'Acid sequencer', colour: '#dcb43a', family: 'time', w: 40, blurb: 'Sixteen steps of notes with accent and slide. Follows the master clock until you patch another one in',
     params: [
       ...seqParams,
       p('len', 'Steps', 'knob', 44, 82, 1, 16, 16, (v) => String(Math.round(v)), { whole: true, name: 'Number of steps' }),
@@ -104,14 +106,14 @@ export const MODULES: readonly ModuleDef[] = [
     lights: seqLights, texts: seqTexts,
   },
   {
-    type: 'trig', name: 'Trigger sequencer', family: 'time', w: 33, blurb: 'Four tracks of sixteen on/off steps, for drums and envelopes',
+    type: 'trig', name: 'Trigger sequencer', colour: '#cf6b2e', family: 'time', w: 33, blurb: 'Four tracks of sixteen on/off steps, for drums and envelopes',
     params: [...trigParams, p('len', 'Steps', 'knob', 158, 288, 1, 16, 16, (v) => String(Math.round(v)), { whole: true, name: 'Number of steps' })],
     ins: [j('clk', 'Clock', 'gate', 38, OUT), j('rst', 'Reset', 'gate', 90, OUT)],
     outs: TRACKS.map((t, r) => j(t.toLowerCase(), t, 'gate', 294 + r * 54, OUT, `Track ${t}`)),
     lights: trigLights, texts: trigTexts,
   },
   {
-    type: 'vco', name: 'Oscillator', family: 'voice', w: 12, blurb: 'Five waves at once, with sync, pulse width and two kinds of frequency modulation',
+    type: 'vco', name: 'Oscillator', colour: '#23426a', family: 'voice', w: 12, blurb: 'Five waves at once, with sync, pulse width and two kinds of frequency modulation',
     params: [
       p('oct', 'Octave', 'knob', 40, 74, -4, 4, 0, (v) => `${v > 0 ? '+' : ''}${Math.round(v)}`, { whole: true, colour: 'cream' }),
       p('tune', 'Tune', 'big', 118, 84, -12, 12, 0, semis, { colour: 'black' }),
@@ -125,7 +127,7 @@ export const MODULES: readonly ModuleDef[] = [
     lights: [], texts: [],
   },
   {
-    type: 'noise', name: 'Noise', family: 'noise', w: 9, blurb: 'Four colours of noise, and a sample and hold for random voltages',
+    type: 'noise', name: 'Noise', colour: '#5a5f2e', family: 'noise', w: 9, blurb: 'Four colours of noise, and a sample and hold for random voltages',
     params: [
       p('dust', 'Crackle', 'knob', 40, 76, 0.5, 2000, 12, (v) => `${v < 10 ? v.toFixed(1) : Math.round(v)} a second`, { log: true, name: 'Crackle density' }),
       p('slew', 'Slew', 'knob', 95, 76, 0, 1, 0, pct, { name: 'Smoothing of the sample and hold' }),
@@ -135,7 +137,7 @@ export const MODULES: readonly ModuleDef[] = [
     lights: lampRow([108], 112), texts: [],
   },
   {
-    type: 'ladder', name: 'Ladder filter', family: 'voice', w: 12, blurb: 'The squelch. A transistor ladder, or the diode one from acid boxes. The transistor one plays as a sine at full resonance',
+    type: 'ladder', name: 'Ladder filter', colour: '#292a2d', family: 'voice', w: 12, blurb: 'The squelch. A transistor ladder, or the diode one from acid boxes. The transistor one plays as a sine at full resonance',
     params: [
       p('cut', 'Cutoff', 'big', 58, 86, 20, 18000, 600, hz, { log: true, colour: 'red' }),
       p('res', 'Resonance', 'knob', 134, 74, 0, 1, 0.4, pct, { colour: 'black' }),
@@ -147,7 +149,7 @@ export const MODULES: readonly ModuleDef[] = [
     outs: [j('out', 'Out', 'audio', 142, 304)], lights: [], texts: [],
   },
   {
-    type: 'svf', name: 'Multimode filter', family: 'voice', w: 10, blurb: 'Low, band and high pass and notch, all at the same time',
+    type: 'svf', name: 'Multimode filter', colour: '#1c6765', family: 'voice', w: 10, blurb: 'Low, band and high pass and notch, all at the same time',
     params: [
       p('cut', 'Cutoff', 'big', 54, 84, 20, 18000, 900, hz, { log: true, colour: 'blue' }),
       p('res', 'Reso', 'knob', 118, 76, 0, 1, 0.3, pct, { colour: 'black', name: 'Resonance' }),
@@ -158,7 +160,7 @@ export const MODULES: readonly ModuleDef[] = [
     lights: [], texts: [],
   },
   {
-    type: 'env', name: 'Envelope', family: 'shape', w: 8, blurb: 'Attack, decay, sustain and release, for shaping notes',
+    type: 'env', name: 'Envelope', colour: '#e0d2a6', family: 'shape', w: 8, blurb: 'Attack, decay, sustain and release, for shaping notes',
     params: [
       p('a', 'Attack', 'knob', 34, 76, 0.001, 8, 0.002, ms, { log: true }), p('d', 'Decay', 'knob', 86, 76, 0.005, 12, 0.3, ms, { log: true }),
       p('s', 'Sustain', 'knob', 34, 146, 0, 1, 0, pct), p('r', 'Release', 'knob', 86, 146, 0.005, 12, 0.1, ms, { log: true }),
@@ -167,7 +169,7 @@ export const MODULES: readonly ModuleDef[] = [
     outs: [j('out', 'Out', 'cv', 34, 300), j('inv', 'Inverse', 'cv', 86, 300, 'Upside down')], lights: lampRow([60], 244), texts: [],
   },
   {
-    type: 'vca', name: 'VCA', family: 'shape', w: 8, blurb: 'A volume control worked by voltages',
+    type: 'vca', name: 'VCA', colour: '#8dab84', family: 'shape', w: 8, blurb: 'A volume control worked by voltages',
     params: [
       p('lvl', 'Level', 'big', 60, 82, 0, 1, 0, pct, { colour: 'cream', name: 'Level with nothing patched' }),
       p('a1', 'CV 1', 'small', 34, 156, 0, 1, 1, pct, { name: 'CV 1 amount' }), p('a2', 'CV 2', 'small', 86, 156, 0, 1, 0.4, pct, { name: 'CV 2 amount' }),
@@ -176,7 +178,7 @@ export const MODULES: readonly ModuleDef[] = [
     outs: [j('out', 'Out', 'audio', 86, 300)], lights: lampRow([60], 258), texts: [],
   },
   {
-    type: 'lfo', name: 'LFO', family: 'time', w: 9, blurb: 'Slow waves for movement, free or locked to the tempo',
+    type: 'lfo', name: 'LFO', colour: '#86b4c6', family: 'time', w: 9, blurb: 'Slow waves for movement, free or locked to the tempo',
     params: [
       p('rate', 'Rate', 'big', 46, 84, 0.02, 60, 0.5, hz, { log: true, colour: 'cream' }),
       p('beat', 'Beats', 'knob', 106, 76, 0, 9, 3, (v) => RATES[Math.round(v)].name, { whole: true, name: 'Rate when locked to the tempo' }),
@@ -186,13 +188,13 @@ export const MODULES: readonly ModuleDef[] = [
     outs: [j('sin', 'Sine', 'cv', 94, 218), j('tri', 'Tri', 'cv', 94, 268, 'Triangle'), j('saw', 'Saw', 'cv', 40, OUT), j('sqr', 'Square', 'cv', 94, OUT)], lights: lampRow([68], 46), texts: [],
   },
   {
-    type: 'mix', name: 'Mixer', family: 'shape', w: 9, blurb: 'Adds four signals together, sound or voltages',
+    type: 'mix', name: 'Mixer', colour: '#53606e', family: 'shape', w: 9, blurb: 'Adds four signals together, sound or voltages',
     params: [1, 2, 3, 4].map((n) => p(`l${n}`, '', 'knob', 98, 30 + n * 50, 0, 1.25, 0.8, pct, { name: `Channel ${n} level`, colour: 'cream' })),
     ins: [1, 2, 3, 4].map((n) => j(`i${n}`, '', 'audio', 34, 30 + n * 50, `Channel ${n}`)),
     outs: [j('inv', 'Inverse', 'audio', 40, 304, 'Upside down'), j('out', 'Out', 'audio', 95, 304)], lights: lampRow([68], 272), texts: [1, 2, 3, 4].map((n) => ({ x: 63, y: 30 + n * 50, text: String(n), small: true })),
   },
   {
-    type: 'fold', name: 'Wavefolder', family: 'noise', w: 8, blurb: 'Folds a wave back on itself. Feed it something plain and turn it up',
+    type: 'fold', name: 'Wavefolder', colour: '#642f5b', family: 'noise', w: 8, blurb: 'Folds a wave back on itself. Feed it something plain and turn it up',
     params: [
       p('fold', 'Fold', 'big', 60, 82, 0, 1, 0.3, pct, { colour: 'red' }),
       p('sym', 'Tilt', 'small', 34, 156, -1, 1, 0, signed, { name: 'Symmetry' }), p('a', 'CV', 'small', 86, 156, -1, 1, 0.5, signed, { name: 'CV amount' }),
@@ -200,12 +202,12 @@ export const MODULES: readonly ModuleDef[] = [
     ins: [j('sym', 'Tilt', 'cv', 34, 220, 'Symmetry'), j('cv', 'Fold', 'cv', 86, 220, 'Fold amount'), j('in', 'In', 'audio', 34, 300)], outs: [j('out', 'Out', 'audio', 86, 300)], lights: [], texts: [],
   },
   {
-    type: 'ring', name: 'Ring mod', family: 'noise', w: 7, blurb: 'Multiplies two sounds into bells and metal. Has its own sine if B is empty',
+    type: 'ring', name: 'Ring mod', colour: '#74531f', family: 'noise', w: 7, blurb: 'Multiplies two sounds into bells and metal. Has its own sine if B is empty',
     params: [p('freq', 'Carrier', 'knob', 52, 78, 0.5, 6000, 180, hz, { log: true, name: 'Carrier frequency', colour: 'blue' }), p('mix', 'Mix', 'knob', 52, 148, 0, 1, 1, pct)],
     ins: [j('a', 'A', 'audio', 30, 222), j('b', 'B', 'audio', 75, 222, 'B, instead of the carrier')], outs: [j('out', 'Out', 'audio', 52, 300)], lights: [], texts: [],
   },
   {
-    type: 'drive', name: 'Drive', family: 'noise', w: 8, blurb: 'Warm tape, square fuzz, or a crusher that throws away bits and samples',
+    type: 'drive', name: 'Drive', colour: '#84261f', family: 'noise', w: 8, blurb: 'Warm tape, square fuzz, or a crusher that throws away bits and samples',
     params: [
       p('amt', 'Drive', 'big', 60, 82, 0, 1, 0.35, pct, { colour: 'amber' }),
       sw('mode', 'Dirt', 60, 152, ['Warm', 'Fuzz', 'Crush']),
@@ -214,12 +216,12 @@ export const MODULES: readonly ModuleDef[] = [
     ins: [j('in', 'In', 'audio', 34, 300)], outs: [j('out', 'Out', 'audio', 86, 300)], lights: [], texts: [],
   },
   {
-    type: 'att', name: 'Attenuverter', family: 'shape', w: 8, blurb: 'Turns voltages down or upside down. With nothing patched in it gives a steady voltage',
+    type: 'att', name: 'Attenuverter', colour: '#a996bf', family: 'shape', w: 8, blurb: 'Turns voltages down or upside down. With nothing patched in it gives a steady voltage',
     params: [1, 2, 3].map((n) => p(`k${n}`, '', 'knob', 60, -10 + n * 88, -1, 1, 0, signed, { name: `Amount ${n}`, colour: 'black' })),
     ins: [1, 2, 3].map((n) => j(`i${n}`, 'In', 'cv', 30, 32 + n * 88, `Input ${n}. Five volts if empty`)), outs: [1, 2, 3].map((n) => j(`o${n}`, 'Out', 'cv', 90, 32 + n * 88, `Output ${n}`)), lights: [], texts: [],
   },
   {
-    type: 'kick', name: 'Kick', family: 'noise', w: 9, blurb: 'A techno kick drum, from a soft thud to a distorted slam',
+    type: 'kick', name: 'Kick', colour: '#d98f8d', family: 'noise', w: 9, blurb: 'A techno kick drum, from a soft thud to a distorted slam',
     params: [
       p('tune', 'Tune', 'knob', 36, 76, 28, 110, 46, hz, { log: true }), p('dec', 'Decay', 'knob', 98, 76, 0.05, 3, 0.45, ms, { log: true }),
       p('punch', 'Punch', 'knob', 36, 146, 0, 1, 0.55, pct), p('drive', 'Drive', 'knob', 98, 146, 0, 1, 0.3, pct, { colour: 'red' }),
@@ -227,7 +229,7 @@ export const MODULES: readonly ModuleDef[] = [
     ins: [j('trg', 'Trigger', 'gate', 36, 224), j('acc', 'Accent', 'gate', 98, 224), j('cv', 'Tune', 'cv', 36, 300, 'Tune, one volt per octave')], outs: [j('out', 'Out', 'audio', 98, 300)], lights: lampRow([68], 252), texts: [],
   },
   {
-    type: 'hat', name: 'Hats', family: 'noise', w: 9, blurb: 'Closed and open hi-hats. Closed cuts off open',
+    type: 'hat', name: 'Hats', colour: '#e6e6e2', family: 'noise', w: 9, blurb: 'Closed and open hi-hats. Closed cuts off open',
     params: [
       p('tone', 'Tone', 'knob', 36, 76, 0, 1, 0.5, pct), p('metal', 'Metal', 'knob', 98, 76, 0, 1, 0.6, pct, { name: 'Metal or noise' }),
       p('dc', 'Closed', 'knob', 36, 146, 0.01, 0.3, 0.04, ms, { log: true, name: 'Closed decay' }), p('do', 'Open', 'knob', 98, 146, 0.05, 2, 0.3, ms, { log: true, name: 'Open decay' }),
@@ -235,7 +237,7 @@ export const MODULES: readonly ModuleDef[] = [
     ins: [j('c', 'Closed', 'gate', 36, 224), j('o', 'Open', 'gate', 98, 224), j('acc', 'Accent', 'gate', 36, 300)], outs: [j('out', 'Out', 'audio', 98, 300)], lights: lampRow([68], 252), texts: [],
   },
   {
-    type: 'out', name: 'Output', family: 'shape', w: 11, blurb: 'To your speakers. Without this you hear nothing',
+    type: 'out', name: 'Output', colour: '#42291b', family: 'shape', w: 11, blurb: 'To your speakers. Without this you hear nothing',
     params: [p('lvl', 'Volume', 'big', 82, 204, 0, 1, 0.6, pct, { colour: 'red' })],
     ins: [j('l', 'Left', 'audio', 48, 300, 'Left, or both sides if Right is empty'), j('r', 'Right', 'audio', 116, 300)], outs: [], lights: [], texts: [],
   },
@@ -246,6 +248,13 @@ export const RATES: readonly { name: string; beats: number }[] = [
   { name: '4 bars', beats: 16 }, { name: '2 bars', beats: 8 }, { name: '1 bar', beats: 4 }, { name: '1/2', beats: 2 }, { name: '1/4', beats: 1 },
   { name: '1/8 dotted', beats: 0.75 }, { name: '1/8', beats: 0.5 }, { name: '1/8 triplet', beats: 1 / 3 }, { name: '1/16', beats: 0.25 }, { name: '1/32', beats: 0.125 },
 ];
+
+/** Red, green and blue as light, from 0 to 1. */
+const light = (hex: string) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+export const brightness = (hex: string) => { const [r, g, b] = light(hex); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+/** Lettering is dark on light panels and light on dark ones. */
+export const DARK_INK = '#17191b', LIGHT_INK = '#f3eee0';
+export const inkOn = (hex: string) => brightness(hex) > 0.2 ? DARK_INK : LIGHT_INK;
 
 export const MODULE = new Map(MODULES.map((m) => [m.type, m]));
 export const MAX_MODULES = 64;

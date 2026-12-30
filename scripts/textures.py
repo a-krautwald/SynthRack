@@ -1,4 +1,4 @@
-"""Draws the rack's own surfaces: brushed aluminium, hammered enamel, and the wear on both. Run from the top folder."""
+"""Draws the rack's own surfaces: brushed aluminium, the grain of enamel, and the wear on both. Run from the top folder."""
 import numpy as np
 from PIL import Image, ImageFilter
 rng = np.random.default_rng(1964)
@@ -20,11 +20,10 @@ w = 780
 lines = (noise(H, w, 1.1, 170) - .5) * 26 + (noise(H, w, 1.1, 40) - .5) * 12
 save(rgb(lines + (noise(H, w, 120) - .5) * 16, (178, 176, 168)), 'alu', 62)
 
-# Hammertone: the dimpled grey-green enamel of old test equipment
-n = 300
-f = noise(n, n, 7) * .65 + noise(n, n, 12) * .35
-gy, gx = np.gradient(f)
-save(rgb((gx + gy) * 130 + (f - .5) * 16, (70, 84, 76)), 'hammer', 66)
+# Grain: the brushing and the spray under any colour of enamel. Middle grey leaves the colour as it is
+w = 780
+spray = np.asarray(Image.fromarray((rng.random((H, w)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.7)), np.float32) - 127
+save(rgb((noise(H, w, 1.1, 120) - .5) * 15 + spray * .16 + (noise(H, w, 110) - .5) * 22, (128, 128, 128)), 'grain', 62)
 
 # Chips: paint gone at the top and bottom edges and round the odd scratch, down to bare metal
 w = 1200

@@ -102,8 +102,8 @@ export class Cables {
   }
 
   private fill(g: SVGGElement, a: Pt, b: Pt, colour: string, slack: number) {
-    const far = Math.hypot(a.x - b.x, a.y - b.y), sag = Math.min(150, 26 + far * 0.2 * slack), dx = (b.x - a.x) * 0.18;
-    const d = `M${a.x} ${a.y} C${a.x + dx} ${a.y + sag} ${b.x - dx} ${b.y + sag} ${b.x} ${b.y}`;
+    const far = Math.hypot(a.x - b.x, a.y - b.y), sag = Math.min(150, 26 + far * 0.2 * slack), dx = (b.x - a.x) * 0.18, lean = 34 * Math.max(0, 1 - Math.abs(b.x - a.x) / 60); // straight above one another, a cable bows to the side
+    const d = `M${a.x} ${a.y} C${a.x + dx + lean} ${a.y + sag} ${b.x - dx + lean} ${b.y + sag} ${b.x} ${b.y}`;
     g.replaceChildren(svg('path', { d, class: 'shade' }), svg('path', { d, class: 'rim' }), svg('path', { d, class: 'wire', stroke: colour }), svg('path', { d, class: 'shine' }),
       ...[a, b].flatMap((p) => [svg('circle', { cx: p.x, cy: p.y, r: 9.5, class: 'plug' }), svg('circle', { cx: p.x, cy: p.y, r: 6, fill: colour }), svg('circle', { cx: p.x - 1.5, cy: p.y - 2, r: 2.2, class: 'glint' })]));
   }

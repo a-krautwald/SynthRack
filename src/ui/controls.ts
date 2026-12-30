@@ -2,7 +2,9 @@ import type { ParamDef } from '../engine/defs.ts';
 import type { Store } from '../patch/store.ts';
 import { clamp01, el, tip } from './dom.ts';
 
-const CAPS = { red: '#a3231b', amber: '#b8611a', blue: '#2c5a80', cream: '#cfc4a4', black: '#1d1f20', green: '#4d6b45' };
+/** The rendered knobs: strips of a few frames that cover the turning of one flute. See scripts/knobs.py. */
+const STRIPS = import.meta.glob<string>('../art/knobs/*.webp', { eager: true, query: '?url', import: 'default' });
+const FLUTES: Record<string, number> = { big: 20, knob: 16, small: 12 }, FRAMES = 8;
 
 /** Drag, wheel, arrow keys, and double-click to reset: the same for every knob and slider. */
 function turning(store: Store, id: string, d: ParamDef, body: HTMLElement, travel: number, draw: (n: number) => void) {
@@ -47,12 +49,18 @@ function turning(store: Store, id: string, d: ParamDef, body: HTMLElement, trave
 }
 
 function knob(store: Store, id: string, d: ParamDef): HTMLElement {
-  const w = el('div', `ctl knob ${d.look}`), dial = el('div', 'dial'), cap = el('div', 'cap');
-  if (d.colour) w.style.setProperty('--cap', CAPS[d.colour]);
-  if (d.colour === 'cream') w.classList.add('pale');
-  dial.append(el('div', 'ring'), cap, el('div', 'top'));
+  const w = el('div', `ctl knob ${d.look}`), dial = el('div', 'dial'), cap = el('div', 'cap'), mark = el('div', 'mark'), one = 360 / FLUTES[d.look], colour = d.colour ?? 'black';
+  cap.style.backgroundImage = `url(${STRIPS[`../art/knobs/${d.look}-${colour}.webp`]})`;
+  if (colour === 'cream') w.classList.add('pale');
+  dial.append(el('div', 'ring'), cap, mark);
   w.append(dial, el('span', 'lab', d.label));
-  turning(store, id, d, dial, d.whole ? 110 : 190, (n) => { cap.style.rotate = `${-140 + 280 * n}deg`; });
+  let was = -1;
+  turning(store, id, d, dial, d.whole ? 110 : 190, (n) => {
+    const turn = -140 + 280 * n; mark.style.rotate = `${turn}deg`;
+    // The body only shows how far its flutes have moved, so the light on it never turns. The line runs along a ridge.
+    const frame = Math.round((((turn + one / 2) % one + one) % one) / one * FRAMES) % FRAMES;
+    if (frame !== was) { was = frame; cap.style.backgroundPosition = `${frame / (FRAMES - 1) * 100}% 0`; }
+  });
   return w;
 }
 function slider(store: Store, id: string, d: ParamDef): HTMLElement {

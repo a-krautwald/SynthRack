@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HEIGHT, MODULES, UNIT } from '../src/engine/defs.ts';
+import { existsSync } from 'node:fs';
+import { brightness, HEIGHT, inkOn, MODULES, UNIT } from '../src/engine/defs.ts';
 import { cableKey, defOf, emptyPatch, free, nearest, parsePatch, WIDTH, wiring } from '../src/patch/patch.ts';
 import { STARTERS } from '../src/patch/starters.ts';
 import { Rack } from '../src/engine/rack.ts';
@@ -42,4 +43,19 @@ test('modules go to the nearest free place', () => {
   const ms = emptyPatch().modules;
   assert.ok(!free(ms, 1, WIDTH - 12, 8)); assert.equal(nearest(ms, 1, WIDTH, 8), WIDTH - 19); assert.equal(nearest(ms, 0, 500, 8), WIDTH - 8);
   assert.equal(nearest([{ id: 'm1', type: 'seq', row: 0, x: 0, params: {} }, { id: 'm2', type: 'seq', row: 0, x: 40, params: {} }], 0, 0, 40), null);
+});
+test('every module has a colour of its own, with lettering that stands out', () => {
+  const lab = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }), q = (t: number) => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+    const x = q((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), y = q(0.2126 * r + 0.7152 * g + 0.0722 * b), z = q((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  };
+  for (const [i, m] of MODULES.entries()) {
+    const a = brightness(m.colour), b = brightness(inkOn(m.colour)), contrast = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    assert.ok(contrast >= 4.5, `${m.name}: lettering has a contrast of ${contrast.toFixed(1)}`);
+    for (const n of MODULES.slice(i + 1)) { const p = lab(m.colour), q = lab(n.colour), d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); assert.ok(d >= 15, `${m.name} and ${n.name} look alike: ${d.toFixed(1)}`); }
+  }
+});
+test('there is a picture of every knob in use', () => {
+  for (const m of MODULES) for (const p of m.params) if (['knob', 'small', 'big'].includes(p.look)) assert.ok(existsSync(`src/art/knobs/${p.look}-${p.colour ?? 'black'}.webp`), `${m.type}.${p.id}`);
 });

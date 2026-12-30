@@ -43,9 +43,10 @@ kbd { font: 500 12px/1 'Barlow Condensed', sans-serif; border: 1px solid current
 .ghost { position: absolute; z-index: 2; border: 2px solid var(--amber); background: #f0a93a2b; pointer-events: none; }
 
 /* ---- Panels ---- */
-.mod { position: absolute; color: var(--legend); background: url(./art/chips.webp) var(--worn, 0) 0 / 1200px 360px, linear-gradient(100deg, #ffffff14, #0000 40% 70%, #0003), url(./art/paint.webp); box-shadow: inset 1px 1px #ffffff2b, inset -1px -1px #0009, 0 0 0 .5px #000, 0 3px 5px #000a; cursor: grab; --print: #ece7d8; --plate: #ece7d8; --plateink: #1b1d1e; }
-.mod.time, .mod.shape { color: #17191b; --print: #17191b; --plate: #1d2022; --plateink: #f0ecdf; background: url(./art/grime.webp) var(--worn, 0) 0 / 1200px 360px, linear-gradient(100deg, #ffffff4d, #0000 35% 65%, #0002), url(./art/alu.webp) var(--worn, 0) 0 / 780px 360px; box-shadow: inset 1px 1px #ffffff9c, inset -1px -1px #0007, 0 0 0 .5px #000, 0 3px 5px #000a; }
-.mod.noise { background: url(./art/chips.webp) var(--worn, 0) 0 / 1200px 360px, linear-gradient(100deg, #ffffff1f, #0000 40% 70%, #0003), url(./art/hammer.webp) 0 0 / 150px; }
+.mod { position: absolute; color: var(--print); cursor: grab; background: url(./art/chips.webp) var(--worn, 0) 0 / 1200px 360px, linear-gradient(100deg, #ffffff24, #0000 35% 65%, #0003), url(./art/grain.webp) var(--worn, 0) 0 / 780px 360px, var(--base); background-blend-mode: normal, normal, hard-light, normal; box-shadow: inset 1px 1px #ffffff59, inset -1px -1px #0008, 0 0 0 .5px #000, 0 3px 5px #000a; }
+.mod.bright { background-image: url(./art/grime.webp), url(./art/chips.webp), linear-gradient(100deg, #ffffff40, #0000 35% 65%, #0002), url(./art/grain.webp); background-size: 1200px 360px, 1200px 360px, auto, 780px 360px; background-position: var(--worn, 0) 0, var(--worn, 0) 0, 0 0, var(--worn, 0) 0; background-blend-mode: normal, normal, normal, hard-light; }
+.mod[data-type=clock] { background: url(./art/grime.webp) var(--worn, 0) 0 / 1200px 360px, linear-gradient(100deg, #ffffff4d, #0000 35% 65%, #0002), url(./art/alu.webp) var(--worn, 0) 0 / 780px 360px; }
+.drawing { position: absolute; inset: 0; pointer-events: none; fill: none; stroke: var(--print); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .drawing .faint { opacity: .24; } .drawing .solid { fill: var(--print); stroke: none; }
 .mod h2 { position: absolute; left: 0; right: 0; top: 14px; text-align: center; font: 800 14px/1 var(--engraved); letter-spacing: .05em; text-transform: uppercase; color: var(--print); pointer-events: none; }
 .mod h2.tight { font-size: 12.5px; letter-spacing: 0; }
 .mod:focus-visible { outline-offset: -2px; outline-color: var(--amber); }
@@ -59,16 +60,19 @@ kbd { font: 500 12px/1 'Barlow Condensed', sans-serif; border: 1px solid current
 
 /* Controls sit with their middle on the point given in the module's description */
 .ctl { position: absolute; }
-.knob { --d: 34px; --cap: #1d1f20; width: 0; height: 0; } .knob.small { --d: 25px; } .knob.big { --d: 56px; }
+.knob { --d: 36px; width: 0; height: 0; } .knob.small { --d: 25px; } .knob.big { --d: 58px; }
 .dial { position: absolute; left: calc(var(--d) / -2); top: calc(var(--d) / -2); width: var(--d); height: var(--d); border-radius: 50%; cursor: ns-resize; touch-action: none; }
 .knob .lab { position: absolute; top: calc(var(--d) / 2 + 5px); left: 0; translate: -50% 0; }
 .ring { position: absolute; inset: -5px; border-radius: 50%; color: var(--print); background: repeating-conic-gradient(from -141deg, currentColor 0 2.4deg, #0000 0 28deg); mask: radial-gradient(closest-side, #0000 calc(100% - 4px), #000 calc(100% - 3.5px)) intersect, conic-gradient(from -143deg, #000 286deg, #0000 0); opacity: .85; }
 .big .ring { inset: -8px; mask: radial-gradient(closest-side, #0000 calc(100% - 6px), #000 calc(100% - 5.5px)) intersect, conic-gradient(from -143deg, #000 286deg, #0000 0); background: repeating-conic-gradient(from -140.8deg, currentColor 0 1.6deg, #0000 0 14deg); }
-.dial::before { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 4px 5px #000b, 0 1px 1px #000; }
-.cap { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(var(--tick, #fff), var(--tick, #fff)) 50% 0 / max(2.6px, calc(var(--d) * .07)) 31% no-repeat, repeating-conic-gradient(#0000 0 14deg, #0004 17deg 19deg, #0000 22.5deg), radial-gradient(circle, #0000 52%, #0008 100%), var(--cap); }
-.pale .cap { --tick: #1a1a1a; }
-.dial > .top { position: absolute; inset: 27%; border-radius: 50%; pointer-events: none; background: conic-gradient(from -42deg, #f6f6f2, #b9bbb7 9%, #9b9d9a 25%, #b4b6b2 41%, #e6e7e2 50%, #b4b6b2 59%, #8d8f8c 75%, #b9bbb7 91%, #f6f6f2); box-shadow: 0 0 0 1px #0008, inset 0 0 0 1px #ffffff66, inset 0 -1px 2px #0006; }
-.dial:is(.held, :hover) > .top { filter: brightness(1.12); }
+.dial::before { content: ''; position: absolute; inset: 1px; border-radius: 50%; box-shadow: 0 0 2px 1px #000b, 2px 4px 3px #000a, 5px 9px 10px 1px #0009; } .big .dial::before { box-shadow: 0 0 2px 1px #000b, 3px 5px 4px #000a, 8px 14px 15px 1px #0009; }
+.cap { position: absolute; inset: 0; border-radius: 50%; background-size: 800% 100%; }
+/* The painted line: over the dome and down the side, or on the skirt and grip of the big ones */
+.mark { --ink: #f6f3ea; position: absolute; inset: 0; border-radius: 50%; }
+.mark::before { content: ''; position: absolute; left: 50%; top: 1.5%; width: max(2.2px, calc(var(--d) * .075)); height: 39%; translate: -50% 0; border-radius: 1px; background: linear-gradient(#0005, #0000 24%), var(--ink); box-shadow: 0 0 0 .5px #0007; }
+.big .mark::before { top: 1.5%; height: 20.5%; width: 3.6px; background: linear-gradient(#0002 0 58%, #0006 64%, #0000 80%), var(--ink); }
+.pale .mark { --ink: #1b1a18; }
+.dial:is(.held, :hover) .cap { filter: brightness(1.13); }
 
 .slider { width: 20px; height: 82px; margin: -41px 0 0 -10px; cursor: ns-resize; touch-action: none; }
 .slot { position: absolute; left: 8px; top: 5px; bottom: 5px; width: 4px; background: #000; border-radius: 1px; box-shadow: 0 0 0 1px #0006, 1px 1px 0 1.5px #fff8; }
@@ -114,7 +118,7 @@ kbd { font: 500 12px/1 'Barlow Condensed', sans-serif; border: 1px solid current
 .shelf h2 { font: 800 16px/1 var(--engraved); letter-spacing: .04em; } .shelf.open { background: #7a1f16; }
 .stock { display: flex; flex-wrap: wrap; gap: 4px; }
 .item { display: flex; align-items: center; gap: 6px; padding: 4px 7px 4px 4px; font: 600 14px/1 'Barlow Condensed', sans-serif; color: var(--legend); background: #0005; border: 1px solid #0009; border-radius: 2px; box-shadow: inset 0 1px #ffffff14; cursor: grab; touch-action: none; } .item:hover { background: #ffffff1f; }
-.item i { width: 14px; height: 26px; border-radius: 1px; box-shadow: inset 1px 1px #fff4, 0 1px 2px #000; background: radial-gradient(circle at 50% 30%, #0009 0 3.5px, #0000 4px), radial-gradient(circle at 50% 75%, #000 0 2px, #0000 2.5px), url(./art/alu.webp); } .item.voice i { background: radial-gradient(circle at 50% 30%, #c2c4bf 0 3.5px, #0000 4px), radial-gradient(circle at 50% 75%, #ddd 0 2px, #0000 2.5px), url(./art/paint.webp); } .item.noise i { background: radial-gradient(circle at 50% 30%, #111 0 3.5px, #0000 4px), radial-gradient(circle at 50% 75%, #ddd 0 2px, #0000 2.5px), url(./art/hammer.webp); }
+.item i { width: 14px; height: 26px; border-radius: 1px; box-shadow: inset 1px 1px #fff5, 0 1px 2px #000; background: radial-gradient(circle at 50% 30%, var(--print) 0 3.5px, #0000 4px), radial-gradient(circle at 50% 75%, var(--print) 0 2px, #0000 2.5px), var(--base); }
 .tip { position: fixed; z-index: 60; max-width: 340px; padding: 5px 9px; font: 600 15px/1.2 'Barlow Condensed', sans-serif; color: #fff; background: #0b0a09; border: 1px solid #6b6256; border-radius: 2px; box-shadow: 0 4px 10px #000a; pointer-events: none; }
 dialog { border: 0; padding: 0; margin: auto; color: var(--legend); background: url(./art/paint.webp); border-top: 9px solid #5a3a25; border-radius: 2px; box-shadow: 0 20px 60px #000c; } dialog::backdrop { background: #0c0806cc; }
 .dlg { width: 780px; padding: 20px 24px; display: grid; gap: 16px; font-size: 16px; } .dlg h2 { font-size: 23px; } .dlg > .btn { justify-self: end; } .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 32px; }

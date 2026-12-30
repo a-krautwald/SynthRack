@@ -1,6 +1,7 @@
 import { STEPS, type JackDef } from '../engine/defs.ts';
 import { defOf, HEIGHT, UNIT, type Module } from '../patch/patch.ts';
 import type { Store } from '../patch/store.ts';
+import { drawing, paint } from './art.ts';
 import { control, vu } from './controls.ts';
 import { button, el, place } from './dom.ts';
 
@@ -23,10 +24,11 @@ const ACTIONS: Record<string, [string, number, number, (s: Store, id: string) =>
 };
 
 export function panel(store: Store, m: Module): Panel {
-  const d = defOf(m), node = el('section', `mod ${d.family}`), meters: ReturnType<typeof vu>[] = [];
+  const d = defOf(m), node = el('section', 'mod'), meters: ReturnType<typeof vu>[] = [];
   node.dataset.id = m.id; node.dataset.type = m.type; node.tabIndex = 0; node.setAttribute('aria-label', d.name);
   node.style.width = `${d.w * UNIT}px`; node.style.height = `${HEIGHT}px`;
   node.style.setProperty('--worn', `${-(+m.id.slice(1) * 173) % 1200}px`);
+  paint(node, d); node.append(drawing(d));
   node.append(el('h2', d.name.length * 10 >= d.w * UNIT ? 'tight' : '', d.name));
   for (const s of d.w > 14 ? ['a', 'b', 'c', 'd'] : ['a', 'd']) node.append(el('i', `screw ${s}`));
   const cross = el('button', 'cross', '×'); cross.type = 'button'; cross.setAttribute('aria-label', `Take out ${d.name}`); cross.dataset.remove = m.id; node.append(cross);

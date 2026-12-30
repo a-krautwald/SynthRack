@@ -2,7 +2,7 @@
 
 A modular synth in the browser. Take modules from the shelf, put them in a walnut cabinet, and patch them together with cables for techno, acid, noise and experiments.
 
-**Version 0.1.0.** The rack is playable. Saving to files, recording sound and recording knob moves come next.
+**Version 0.1.1.** The rack is playable. Saving to files, recording sound and recording knob moves come next.
 
 Built for desktop Chrome with mouse and keyboard. Everything runs in the browser.
 
@@ -55,8 +55,9 @@ npm run build    # site in dist/
 
 - `src/engine` is the audio engine, with no browser dependencies. `defs.ts` describes every module once: its controls, sockets and where they sit. `units.ts` has what each one does to the sound.
 - `src/patch` holds what a patch is, the starting patches, and the store that every change goes through.
-- `src/ui` draws it.
+- `src/ui` draws it. `art.ts` has the graphics printed on the panels.
+- `scripts/knobs.py` renders the knobs and `scripts/textures.py` the metal and enamel. Their results are kept in `src/art`, so you only need Python to change them.
 
-To add a module, describe it in `defs.ts` and write its class in `units.ts`. Never rename the id of a control or socket, because saved patches use them.
+To add a module, describe it in `defs.ts` and write its class in `units.ts`. Give it a colour of its own: a test checks that no two look alike. Never rename the id of a control or socket, because saved patches use them.
 
 Pushing to `main` tests, builds and deploys to GitHub Pages. In the repository settings, set Pages > Source to **GitHub Actions** once.
