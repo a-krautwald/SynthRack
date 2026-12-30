@@ -125,7 +125,7 @@ kbd { font: 500 12px/1 'Barlow Condensed', sans-serif; border: 1px solid current
 .cables path { fill: none; stroke-linecap: round; } .cables g { transition: opacity .12s; }
 .shade { stroke: #0006; stroke-width: 7; transform: translate(3px, 7px); } .rim { stroke: #0009; stroke-width: 7.5; } .wire { stroke-width: 5.5; } .shine { stroke: #ffffff52; stroke-width: 1.4; transform: translate(-.6px, -1.5px); }
 .plug { fill: #17181a; stroke: #000; } .glint { fill: #ffffff70; }
-.cables.faint g:not(.mine, .held) { opacity: .28; } .cables.some g:not(.mine) { opacity: .16; }
+.cables.hidden g:not(.held) { display: none; } .cables.some g:not(.mine) { opacity: .16; }
 
 /* Meters */
 .vu { position: absolute; width: 66px; margin: -20px 0 0 -33px; } .vu svg { display: block; width: 100%; border-radius: 2px; background: radial-gradient(ellipse at 50% 118%, #fff0be 0, #ffc766 34%, #ef9a35 66%, #b4611b 100%); box-shadow: 0 0 0 2px #000, 0 0 0 3px #6b6c69, 0 0 11px #ff9d3a45; }

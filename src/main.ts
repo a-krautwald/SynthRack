@@ -33,9 +33,9 @@ async function open() {
   const lcd = el('div', 'lcd'), where = el('b', '', '1.1'), beats = el('div', 'beats'), lamps = [0, 1, 2, 3].map(() => el('i')); beats.append(...lamps);
   lcd.append(where, beats);
   const lab = (text: string, ...c: HTMLElement[]) => { const l = el('label', 'field'); l.append(el('span', '', text), ...c); return l; };
-  const rec = button('Record', 'R', 'rec'), song = button('Moves', 'A'), undo = button('Undo', 'Ctrl Z'), redo = button('Redo', 'Ctrl Y'), fade = button('Fade cables', 'C'), help = button('Help', '?');
+  const rec = button('Record', 'R', 'rec'), song = button('Moves', 'A'), undo = button('Undo', 'Ctrl Z'), redo = button('Redo', 'Ctrl Y'), hide = button('Hide cables', 'C'), help = button('Help', '?');
   const library = new Library(store, (t) => say(t));
-  top.append(el('h1', 'plate', 'SynthRack'), power, run, rec, lcd, lab('BPM', bpm), tap, lab('Swing', swing, swingRead), song, el('span', 'gap'), library.pick, library.save, undo, redo, fade, help);
+  top.append(el('h1', 'plate', 'SynthRack'), power, run, rec, lcd, lab('BPM', bpm), tap, lab('Swing', swing, swingRead), song, el('span', 'gap'), library.pick, library.save, undo, redo, hide, help);
 
   const foot = el('footer', 'foot'), status = el('span', 'status', 'Switch on the power, then press Run'), load = el('span', 'load');
   status.setAttribute('role', 'status');
@@ -99,7 +99,7 @@ async function open() {
   };
   tap.addEventListener('click', doTap);
   undo.addEventListener('click', () => store.undo()); redo.addEventListener('click', () => store.redo());
-  const doFade = () => fade.classList.toggle('on', view.cables.node.classList.toggle('faint')); fade.addEventListener('click', doFade);
+  const doHide = () => { const on = view.cables.node.classList.toggle('hidden'); hide.classList.toggle('on', on); hide.setAttribute('aria-pressed', String(on)); say(on ? 'The cables are hidden, and still connected' : 'The cables are back'); }; hide.addEventListener('click', doHide);
 
   const midi = new Midi(store, (m) => host.send(m), {
     run: { node: run, name: 'Run', run: () => setRun(!running) }, record: { node: rec, name: 'Record', run: () => void setRec(!host.take) }, tap: { node: tap, name: 'Tap', run: doTap },
@@ -116,7 +116,7 @@ async function open() {
     list('Knobs', [['Drag', 'Up and down. Hold Shift for fine control'], ['Double-click', 'Back to where it began'], ['Wheel, arrows', 'Turn the knob you last touched'], ['Step buttons', 'Draw across a row to set many']]),
     list('Recording moves', [['Record moves', 'Then Run, and turn things. P does the same'], ['Touch', 'A knob glides back when you let go'], ['Latch', 'It keeps going until you stop or the loop comes round'], ['Write', 'Everything, for one time round'], ['Round button', 'At the foot of a panel: whether the module records. Shift-click for only that one'], ['Green dot', 'This control has moves. Turn it while recording to go over them']]),
     list('The song', [['Click', 'Jump to a place'], ['Drag', 'Mark a section. Hold Shift for beats, double-click to clear it'], ['N, M', 'Section start and end, where you are'], ['L, O', 'Loop the section, or punch: record only inside it'], ['Home', 'Back to the start']]),
-    list('Keys', [['Space', 'Run or stop the clock'], ['R', 'Record the sound, and stop'], ['A', 'Show or hide the song'], ['T', 'Tap the tempo'], ['C', 'Fade the cables'], ['B', 'Map knobs to a MIDI controller'], ['Ctrl Z, Ctrl Y', 'Undo, redo'], ['Ctrl S, Ctrl O', 'Save, or open a file'], ['Esc', 'Drop the cable in your hand']]));
+    list('Keys', [['Space', 'Run or stop the clock'], ['R', 'Record the sound, and stop'], ['A', 'Show or hide the song'], ['T', 'Tap the tempo'], ['C', 'Hide or show the cables'], ['B', 'Map knobs to a MIDI controller'], ['Ctrl Z, Ctrl Y', 'Undo, redo'], ['Ctrl S, Ctrl O', 'Save, or open a file'], ['Esc', 'Drop the cable in your hand']]));
   box.append(el('h2', '', 'How it works'), cols, shut); sheet.append(box); app.append(sheet);
   help.addEventListener('click', () => sheet.showModal());
 
@@ -145,7 +145,7 @@ async function open() {
       case 'r': void setRec(!host.take); break;
       case 't': doTap(); break;
       case 'b': midi.flip(); break;
-      case 'c': doFade(); break;
+      case 'c': doHide(); break;
       case '?': sheet.showModal(); break;
       case 'enter': if (t === bpm) bpm.blur(); break;
     }

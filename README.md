@@ -2,7 +2,7 @@
 
 A modular synth in the browser. Take modules from the shelf, put them in a walnut cabinet, and patch them together with cables for techno, acid, noise and experiments.
 
-**Version 0.4.0.** Patch 26 modules, record and overdub knob moves, play and control it over MIDI, save projects and presets, and record to WAV or MP3.
+**Version 0.4.1.** Patch 26 modules, record and overdub knob moves, play and control it over MIDI, save projects and presets, and record to WAV or MP3.
 
 Built for desktop Chrome with mouse and keyboard. Everything runs in the browser.
 
@@ -53,7 +53,7 @@ Everything saved in the browser is gone if you clear its site data, so download 
 | L, O | Loop the section, punch |
 | A | Show or hide the song |
 | T | Tap the tempo |
-| C | Fade the cables |
+| C | Hide or show the cables |
 | B | Map knobs to a MIDI controller |
 | Ctrl Z, Ctrl Y | Undo, redo |
 | Esc | Put the cable in your hand back |
