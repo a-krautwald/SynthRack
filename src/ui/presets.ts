@@ -27,7 +27,7 @@ export class Presets {
     name.type = 'text'; name.maxLength = 60; name.placeholder = 'Name for these settings'; name.setAttribute('aria-label', 'Name for these settings'); f.append(name, go);
     f.addEventListener('submit', (e) => {
       e.preventDefault(); const n = name.value.trim(); if (!n) { name.focus(); return; }
-      try { keep(m.type, n, { ...m.params }); this.fill(id); this.say(`${n} is saved, for every ${d.name.toLowerCase()} in this browser`); } catch { this.say('The browser has no room for more presets'); }
+      try { keep(m.type, n, this.store.values(id)); this.fill(id); this.say(`${n} is saved, for every ${d.name.toLowerCase()} in this browser`); } catch { this.say('The browser has no room for more presets'); }
     });
     this.box.append(f);
   }

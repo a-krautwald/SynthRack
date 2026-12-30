@@ -15,4 +15,4 @@ export function keepPatch(p: Patch) { const s = read(); s[p.name] = canon(p); lo
 export function forgetPatch(name: string) { const s = read(); delete s[name]; localStorage.setItem(KEEP, JSON.stringify(s)); }
 /** Is the patch on the screen the same as the one saved under its name? */
 export const isKept = (p: Patch): boolean => read()[p.name] === canon(p);
-export const toFile = (p: Patch): string => JSON.stringify(JSON.parse(canon(p)), null, 1);
+export const toFile = (p: Patch): string => canon(p);

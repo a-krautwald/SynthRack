@@ -3,7 +3,7 @@ import { defOf, HEIGHT, MAX_ROWS, nearest, UNIT, WIDTH } from '../patch/patch.ts
 import type { Store } from '../patch/store.ts';
 import { paint } from './art.ts';
 import { Cables } from './cables.ts';
-import { button, el, place, tip } from './dom.ts';
+import { button, covered, el, place, tip } from './dom.ts';
 import { panel, type Panel } from './panel.ts';
 import { CHEEK, FOOT, FULL, LID, RAIL, ROW, TOP } from './sizes.ts';
 
@@ -69,7 +69,7 @@ export class RackView {
   /** Into the first gap, looking at the rows on screen first. */
   private addAnywhere(type: string) {
     const top = this.box.getBoundingClientRect().top, rows = Array.from({ length: this.store.patch.rows }, (_, r) => r);
-    const seen = (r: number) => { const y = top + (TOP + r * ROW + HEIGHT / 2) * this.zoom; return y > 60 && y < innerHeight - 60 ? 0 : 1; };
+    const seen = (r: number) => { const y = top + (TOP + r * ROW + HEIGHT / 2) * this.zoom; return y > covered() + 10 && y < innerHeight - 60 ? 0 : 1; };
     for (const r of rows.sort((a, b) => seen(a) - seen(b) || a - b)) { const m = this.store.add(type, r, 0); if (m) { this.panels.get(m.id)!.node.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); this.say(`${defOf(m).name} added to row ${r + 1}`); return; } }
     this.say(this.store.patch.rows < MAX_ROWS ? 'No row has room for it. Add a row at the foot of the cabinet' : 'The cabinet is full');
   }
@@ -93,7 +93,7 @@ export class RackView {
       to = x === null ? null : { row, x };
       this.ghost.hidden = !to;
       if (to) { place(this.ghost, CHEEK + to.x * UNIT, TOP + to.row * ROW); this.ghost.style.width = `${w * UNIT}px`; this.ghost.style.height = `${HEIGHT}px`; }
-      if (e.clientY < 70) scrollBy(0, -14); else if (e.clientY > s.top - 40 && !shelf) scrollBy(0, 14);
+      if (e.clientY < covered() + 14) scrollBy(0, -14); else if (e.clientY > s.top - 40 && !shelf) scrollBy(0, 14);
     }, o);
     addEventListener('pointerup', () => {
       end();
@@ -119,8 +119,11 @@ export class RackView {
       if (!v) { v = panel(this.store, m); this.panels.set(m.id, v); this.bay.append(v.node); }
       place(v.node, CHEEK + m.x * UNIT, TOP + m.row * ROW);
     }
-    this.cables.sync();
+    this.cables.sync(); this.marks();
   }
+  /** Which modules record, and which controls have moves. */
+  marks() { this.panels.forEach((p) => p.marks()); }
+  reveal(id: string, param: string) { const c = this.panels.get(id)?.node.querySelector<HTMLElement>(`[data-param="${param}"]`); c?.scrollIntoView({ block: 'center', behavior: 'smooth' }); (c?.querySelector<HTMLElement>('.dial') ?? c)?.focus({ preventScroll: true }); }
   lights(r: Record<string, number[]>) { for (const id in r) this.panels.get(id)?.show(r[id]); }
   tick() { this.panels.forEach((p) => p.tick()); }
 }

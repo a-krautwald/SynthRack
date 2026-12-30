@@ -14,26 +14,25 @@ function turning(store: Store, id: string, d: ParamDef, body: HTMLElement, trave
   body.tabIndex = 0;
   for (const [k, v] of [['role', 'slider'], ['aria-label', d.name], ['aria-valuemin', d.min], ['aria-valuemax', d.max]] as const) body.setAttribute(k, String(v));
   store.watch(id, d.id, (v) => { draw(toN(v)); body.setAttribute('aria-valuenow', String(+v.toFixed(3))); body.setAttribute('aria-valuetext', d.format(v)); });
-  let n = 0, y = 0, held = false, later: ReturnType<typeof setTimeout> | undefined;
+  let n = 0, y = 0, held = false;
   body.addEventListener('pointerdown', (e) => {
     if (e.button) return;
     e.preventDefault(); e.stopPropagation(); body.setPointerCapture(e.pointerId); body.focus({ preventScroll: true });
-    n = toN(get()); y = e.clientY; held = true; body.classList.add('held'); say();
+    n = toN(get()); y = e.clientY; held = true; store.touch(id, d.id, true); body.classList.add('held'); say();
   });
   body.addEventListener('pointermove', (e) => {
     if (!held) return;
     n = Math.min(1.05, Math.max(-0.05, n + (y - e.clientY) / travel * (e.shiftKey ? 0.15 : 1))); y = e.clientY;
     store.set(id, d.id, toV(n)); say();
   });
-  body.addEventListener('lostpointercapture', () => { held = false; body.classList.remove('held'); store.commit(); if (!body.matches(':hover')) tip(null); });
-  body.addEventListener('dblclick', () => { store.set(id, d.id, d.def); store.commit(); say(); });
+  body.addEventListener('lostpointercapture', () => { if (held) store.touch(id, d.id, false); held = false; body.classList.remove('held'); store.done(); if (!body.matches(':hover')) tip(null); });
+  body.addEventListener('dblclick', () => { store.brush(id, d.id, d.def); say(); });
   body.addEventListener('pointerenter', (e) => { if (!e.buttons) say(); });
   body.addEventListener('pointerleave', () => { if (!held) tip(null); });
   body.addEventListener('focus', () => { if (body.matches(':focus-visible')) say(); });
   body.addEventListener('blur', () => tip(null));
   const nudge = (dir: number, fine: boolean) => {
-    store.set(id, d.id, d.whole ? get() + dir : toV(toN(get()) + dir * (fine ? 0.005 : 0.03))); say();
-    clearTimeout(later); later = setTimeout(() => store.commit(), 500);
+    store.brush(id, d.id, d.whole ? get() + dir : toV(toN(get()) + dir * (fine ? 0.005 : 0.03))); say();
   };
   let wheel = 0;
   body.addEventListener('wheel', (e) => {
@@ -83,10 +82,10 @@ function pad(store: Store, id: string, d: ParamDef): HTMLElement {
     if (e.button) return;
     e.stopPropagation(); if (b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId);
     painting = { row, id, v: store.get(id, d.id) > 0.5 ? 0 : 1 }; put(painting.v);
-    addEventListener('pointerup', () => store.commit(), { once: true });
+    addEventListener('pointerup', () => store.done(), { once: true });
   });
   b.addEventListener('pointerenter', () => { if (painting?.row === row && painting.id === id) put(painting.v); });
-  b.addEventListener('click', (e) => { if (e.detail === 0) { put(store.get(id, d.id) > 0.5 ? 0 : 1); store.commit(); } }); // from the keyboard
+  b.addEventListener('click', (e) => { if (e.detail === 0) { put(store.get(id, d.id) > 0.5 ? 0 : 1); store.done(); } }); // from the keyboard
   return b;
 }
 /** A lever that clicks through a few named positions. */
@@ -95,7 +94,7 @@ function lever(store: Store, id: string, d: ParamDef): HTMLElement {
   b.append(el('span', 'nut'), bat, read);
   store.watch(id, d.id, (v) => { bat.style.setProperty('--at', String(v / (n - 1) * 2 - 1)); read.textContent = d.opts![Math.round(v)]; b.setAttribute('aria-label', `${d.name}: ${d.opts![Math.round(v)]}`); });
   b.addEventListener('pointerdown', (e) => e.stopPropagation());
-  b.addEventListener('click', (e) => { store.set(id, d.id, (store.get(id, d.id) + (e.shiftKey ? n - 1 : 1)) % n); store.commit(); });
+  b.addEventListener('click', (e) => { store.set(id, d.id, (store.get(id, d.id) + (e.shiftKey ? n - 1 : 1)) % n); store.done(); });
   return b;
 }
 

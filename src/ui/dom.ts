@@ -13,6 +13,9 @@ export function button(text: string, key = '', cls = ''): HTMLButtonElement {
 }
 export const place = (e: HTMLElement, x: number, y: number) => { e.style.left = `${x}px`; e.style.top = `${y}px`; return e; };
 
+/** How much of the window the strips along the top cover. */
+export const covered = () => document.querySelector('.head-room')?.getBoundingClientRect().height ?? 0;
+
 /** One small label that follows whatever the pointer or the keyboard is on. */
 const tipBox = el('div', 'tip'); tipBox.hidden = true;
 export const mountTip = () => document.body.append(tipBox);

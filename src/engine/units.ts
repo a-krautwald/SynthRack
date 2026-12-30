@@ -56,7 +56,7 @@ class Steps {
       }
       this.frac = Math.min(1, this.since / this.length);
     } else {
-      if (this.m.fresh) this.from = 0;
+      if (this.m.jumped) this.from = 0;
       if (reset) this.from = this.m.step + (this.m.edge ? 0 : 1);
       if (!this.m.running) { this.frac = 1; return; }
       const n = Math.max(0, this.m.step - this.from);
@@ -251,7 +251,7 @@ class Lfo extends Unit {
     const hit = this.e.tick(this.i[1]);
     if (this.goal[2] > 0.5) {
       const r = RATES[Math.round(this.goal[1])].beats;
-      if (m.fresh) this.from = 0;
+      if (m.jumped) this.from = 0;
       if (hit) this.from = m.beat;
       this.ph = Math.max(0, m.beat - this.from) / r % 1;
     } else {

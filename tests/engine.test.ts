@@ -33,25 +33,25 @@ for (const mode of [0, 1]) test(`filter mode ${mode} survives everything turned 
 
 test('envelope opens, falls to sustain and lets go', () => {
   const r = rack([['clock', { div: 2, width: 0.5 }], ['env', { a: 0.01, d: 0.05, s: 0.5, r: 0.05 }]], ['a.any > b.gate']);
-  r.master.tempo(120); r.master.run(true);
+  r.tempo(120, 0); r.run(true);
   const x = probe(r, 'b', 'out', FS * 2);
   near(peak(x.subarray(0, 960)), 8, 0.1, 'top'); near(x[FS * 0.9], 4, 0.05, 'sustain'); assert.ok(x[FS * 1.3] < 0.01, 'release');
 });
 
 test('the clock gives sixteenths at the right moments, with swing', () => {
-  const r = rack([['clock']]); r.master.tempo(120); r.master.run(true);
+  const r = rack([['clock']]); r.tempo(120, 0); r.run(true);
   assert.deepEqual(rises(probe(r, 'a', 's', FS)).map((t) => Math.round(t / 100) * 100), [0, 6000, 12000, 18000, 24000, 30000, 36000, 42000]);
-  const s = rack([['clock']]); s.master.tempo(120); s.master.swing = 1 / 3; s.master.run(true);
+  const s = rack([['clock']]); s.tempo(120, 0); s.master.swing = 1 / 3; s.run(true);
   assert.deepEqual(rises(probe(s, 'a', 's', FS / 2)).map((t) => Math.round(t / 10) * 10), [0, 8000, 12000, 20000]);
 });
 test('nothing drifts apart after five minutes', () => {
-  const r = rack([['clock']]); r.master.tempo(133.7); r.master.run(true);
+  const r = rack([['clock']]); r.tempo(133.7, 0); r.run(true);
   const L = new Float32Array(128); for (let i = 0; i < FS * 300 / 128; i++) r.render(L, L, 128);
   near(r.master.beat, 300 * 133.7 / 60, 1e-3);
 });
 test('all pulses of a new bar arrive together', () => {
   for (const bpm of [120, 133, 174.3]) {
-    const make = () => { const r = rack([['clock']]); r.master.tempo(bpm); r.master.run(true); return r; }, n = Math.ceil(FS * 60 / bpm * 9);
+    const make = () => { const r = rack([['clock']]); r.tempo(bpm, 0); r.run(true); return r; }, n = Math.ceil(FS * 60 / bpm * 9);
     const bar = rises(probe(make(), 'a', 'bar', n)), s = new Set(rises(probe(make(), 'a', 's', n)));
     assert.equal(bar.length, 3); for (const t of bar) assert.ok(s.has(t), `${bpm}: ${t}`);
   }
@@ -60,7 +60,7 @@ test('all pulses of a new bar arrive together', () => {
 const steps = (p: Record<string, number>) => ({ ...Object.fromEntries(Array.from({ length: 16 }, (_, s) => [[`n${s}`, s], [`g${s}`, 1], [`a${s}`, 0], [`s${s}`, 0]]).flat()), ...p });
 const notes = (x: Float64Array, n: number, len = 6000) => Array.from({ length: n }, (_, s) => Math.round(x[s * len + len / 2] * 12) + 24);
 test('the sequencer plays its steps in every order', () => {
-  const run = (p: Record<string, number>, n = 8) => { const r = rack([['seq', steps(p)]]); r.master.tempo(120); r.master.run(true); return notes(probe(r, 'a', 'cv', n * 6000), n); };
+  const run = (p: Record<string, number>, n = 8) => { const r = rack([['seq', steps(p)]]); r.tempo(120, 0); r.run(true); return notes(probe(r, 'a', 'cv', n * 6000), n); };
   assert.deepEqual(run({ len: 4 }), [0, 1, 2, 3, 0, 1, 2, 3]);
   assert.deepEqual(run({ len: 4, dir: 1 }), [3, 2, 1, 0, 3, 2, 1, 0]);
   assert.deepEqual(run({ len: 4, dir: 2 }), [0, 1, 2, 3, 2, 1, 0, 1]);
@@ -69,24 +69,24 @@ test('the sequencer plays its steps in every order', () => {
 });
 test('slide holds the gate and glides; a rest keeps the last note', () => {
   const r = rack([['seq', steps({ len: 4, s0: 1, n1: 12, g2: 0, glide: 0.06 })]]), q = rack([['seq', steps({ len: 4, s0: 1, n1: 12, g2: 0, glide: 0.06 })]]);
-  for (const x of [r, q]) { x.master.tempo(120); x.master.run(true); }
+  for (const x of [r, q]) { x.tempo(120, 0); x.run(true); }
   const g = probe(r, 'a', 'gate', 24000), cv = probe(q, 'a', 'cv', 24000);
   assert.deepEqual(rises(g).length, 2); assert.ok(g[5999] > 5 && g[6001] > 5);
   assert.ok(cv[6100] < -1.5 && cv[11000] > -1.01, 'glides'); near(cv[15000], -1, 0.01, 'rest');
 });
 test('a patched clock takes over, and reset starts from the first step', () => {
-  const r = rack([['clock', { div: 6 }], ['seq', steps({})]], ['a.any > b.clk', 'a.bar > b.rst']); r.master.tempo(120); r.master.run(true);
+  const r = rack([['clock', { div: 6 }], ['seq', steps({})]], ['a.any > b.clk', 'a.bar > b.rst']); r.tempo(120, 0); r.run(true);
   assert.deepEqual(notes(probe(r, 'b', 'cv', 12 * 12000), 12, 12000), [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3]);
 });
 test('sequencer stays silent while the clock is stopped', () => {
-  const r = rack([['seq']]); r.master.run(true); probe(r, 'a', 'gate', 100); r.master.run(false); assert.equal(peak(probe(r, 'a', 'gate', 4800)), 0);
+  const r = rack([['seq']]); r.run(true); probe(r, 'a', 'gate', 100); r.run(false); assert.equal(peak(probe(r, 'a', 'gate', 4800)), 0);
 });
 
 test('every module stays within range with noise in every socket and random knobs', () => {
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (const m of MODULES) for (let round = 0; round < 4; round++) {
     const r = rack([['noise', { dust: 2000 }], [m.type, Object.fromEntries(m.params.map((p) => { const v = round === 0 ? p.min : round === 1 ? p.max : p.min + rnd() * (p.max - p.min); return [p.id, p.whole ? Math.round(v) : v]; }))]], m.ins.map((i) => `a.${rnd() > 0.5 ? 'red' : 'white'} > b.${i.id}`));
-    r.master.run(true);
+    r.run(true);
     for (const o of m.outs) { const x = probe(r, 'b', o.id, 3000); assert.ok(x.every(Number.isFinite), `${m.type}.${o.id}`); assert.ok(peak(x) < 40, `${m.type}.${o.id} reaches ${peak(x)}`); }
   }
 });

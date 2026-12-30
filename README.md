@@ -2,13 +2,13 @@
 
 A modular synth in the browser. Take modules from the shelf, put them in a walnut cabinet, and patch them together with cables for techno, acid, noise and experiments.
 
-**Version 0.2.0.** Patch, play, save projects and presets, and record to WAV. Recording knob moves comes next.
+**Version 0.3.0.** Patch, play, record and overdub knob moves, save projects and presets, and record to WAV.
 
 Built for desktop Chrome with mouse and keyboard. Everything runs in the browser.
 
 **[Open SynthRack](https://a-krautwald.github.io/SynthRack/)**
 
-![The Acid patch: two sequencers above, and an oscillator, ladder filter, envelopes, drums and mixer below, joined by coloured cables](docs/screenshots/rack.webp)
+![The Acid patch with recorded moves along the top: two sequencers above, and an oscillator, ladder filter, envelopes, drums and mixer below, joined by coloured cables](docs/screenshots/rack.webp)
 
 ## Start here
 
@@ -21,7 +21,20 @@ Press **Run**. The Acid patch plays: turn the red **Cutoff** knob, or press **Ne
 
 The rack you have is kept in the browser and comes back on the next visit.
 
-## Saving and recording
+## Recording knob moves
+
+The strip under the top bar is the song. Press **Record moves**, then **Run**, and turn things. Your moves play back from then on, and you can go round again and add more on top. Every control on every module can be recorded, sequencer steps too.
+
+- **Touch:** records while you hold a knob. Let go and it glides back to what was there.
+- **Latch:** records from the first touch until you stop, or the loop comes round.
+- **Write:** records everything for one time round, over whatever was there.
+- **Section:** drag along the song to mark some bars, with Shift for beats. **Loop** goes round it. **Punch** records only inside it. Double-click clears it.
+- **Which modules record:** the round button at the foot of each panel. Shift-click for only that one.
+- **Undo:** every time round is one step.
+
+A green dot marks a control with moves, and it turns red while you write. The list on the right shows them all, and clears them one at a time. Switches and steps stay where you put them until you stop or the loop comes round. Moves are counted in beats, so they follow the tempo, and they are saved with the project.
+
+## Saving and recording sound
 
 - **Projects:** press **Save** and give the patch a name. It goes in the list at the top right, or in a `.synthrack` file you can back up and open on another computer. Open a file from the list, or drop it on the page. A dot after the name means that something has changed since you saved.
 - **Presets:** point at a module and press the button in its top left corner. There are ready-made settings, and you can save your own. They belong to the browser and not to the project.
@@ -34,7 +47,11 @@ Everything saved in the browser is gone if you clear its site data, so download 
 | Space | Run or stop the clock |
 | R | Record the sound, and stop |
 | Ctrl S, Ctrl O | Save, or open a file |
-| P | Power |
+| P | Record moves |
+| Home | Back to the start |
+| N, M | Section start and end, where you are |
+| L, O | Loop the section, punch |
+| A | Show or hide the song |
 | T | Tap the tempo |
 | C | Fade the cables |
 | Ctrl Z, Ctrl Y | Undo, redo |
@@ -63,7 +80,7 @@ npm test         # audio engine and patch tests
 npm run build    # site in dist/
 ```
 
-- `src/engine` is the audio engine, with no browser dependencies. `defs.ts` describes every module once: its controls, sockets and where they sit. `units.ts` has what each one does to the sound.
+- `src/engine` is the audio engine, with no browser dependencies. `automation.ts` records and plays the moves. `defs.ts` describes every module once: its controls, sockets and where they sit. `units.ts` has what each one does to the sound.
 - `src/patch` holds what a patch is, the starting patches, and the store that every change goes through.
 - `src/ui` draws it. `art.ts` has the graphics printed on the panels.
 - `scripts/knobs.py` renders the knobs and `scripts/textures.py` the metal and enamel. Their results are kept in `src/art`, so you only need Python to change them.

@@ -6,6 +6,7 @@ import './style.css';
 import { Host } from './audio/host.ts';
 import { STARTERS } from './patch/starters.ts';
 import { Store } from './patch/store.ts';
+import { Deck } from './ui/deck.ts';
 import { button, el, mountTip } from './ui/dom.ts';
 import { download, fileName, Library } from './ui/library.ts';
 import { Presets } from './ui/presets.ts';
@@ -22,33 +23,41 @@ async function open() {
   mountTip();
 
   // ---- The strip along the top
-  const top = el('header', 'strip'), power = button('Power', 'P', 'power'), run = button('Run', 'Space', 'play');
+  const top = el('header', 'strip'), power = button('Power', '', 'power'), run = button('Run', 'Space', 'play');
   const bpm = el('input', 'tempo'), tap = button('Tap', 'T'), swing = el('input', 'swing'), swingRead = el('output');
   bpm.type = 'number'; bpm.min = '20'; bpm.max = '300'; bpm.step = '1'; bpm.setAttribute('aria-label', 'Beats per minute');
   swing.type = 'range'; swing.min = '0'; swing.max = '0.6'; swing.step = '0.01'; swing.setAttribute('aria-label', 'Swing');
   const lcd = el('div', 'lcd'), where = el('b', '', '1.1'), beats = el('div', 'beats'), lamps = [0, 1, 2, 3].map(() => el('i')); beats.append(...lamps);
   lcd.append(where, beats);
   const lab = (text: string, ...c: HTMLElement[]) => { const l = el('label', 'field'); l.append(el('span', '', text), ...c); return l; };
-  const rec = button('Record', 'R', 'rec'), undo = button('Undo', 'Ctrl Z'), redo = button('Redo', 'Ctrl Y'), fade = button('Fade cables', 'C'), help = button('Help', '?');
+  const rec = button('Record', 'R', 'rec'), song = button('Moves', 'A'), undo = button('Undo', 'Ctrl Z'), redo = button('Redo', 'Ctrl Y'), fade = button('Fade cables', 'C'), help = button('Help', '?');
   const library = new Library(store, (t) => say(t));
-  top.append(el('h1', 'plate', 'SynthRack'), power, run, rec, lcd, lab('BPM', bpm), tap, lab('Swing', swing, swingRead), el('span', 'gap'), library.pick, library.save, undo, redo, fade, help);
+  top.append(el('h1', 'plate', 'SynthRack'), power, run, rec, lcd, lab('BPM', bpm), tap, lab('Swing', swing, swingRead), song, el('span', 'gap'), library.pick, library.save, undo, redo, fade, help);
 
   const foot = el('footer', 'foot'), status = el('span', 'status', 'Switch on the power, then press Run'), load = el('span', 'load');
   status.setAttribute('role', 'status');
   const legend = el('span', 'legend'); for (const [c, t] of [['audio', 'Sound'], ['cv', 'Voltages'], ['gate', 'Pulses']]) { const i = el('span', c, t); legend.append(i); }
   foot.append(status, legend, load, el('span', 'ver', `Version ${__VERSION__}`));
-  app.append(top, view.node, foot, view.shelf);
-  const say = (t: string) => { status.textContent = t; }; view.say = say; new Presets(store, say);
+  const deck = new Deck(store), over = el('div', 'head-room'); over.append(top, deck.node);
+  new ResizeObserver(() => document.documentElement.style.setProperty('--covered', `${over.offsetHeight + 8}px`)).observe(over);
+  app.append(over, view.node, foot, view.shelf);
+  const say = (t: string) => { status.textContent = t; }; view.say = deck.say = say; deck.reveal = (id, param) => view.reveal(id, param); new Presets(store, say);
 
   // ---- Keeping up with the patch
   const shape = () => {
     const p = store.patch;
-    view.sync(); library.show();
+    view.sync(); library.show(); deck.show();
     if (document.activeElement !== bpm) bpm.value = String(p.bpm);
     swing.value = String(p.swing); swingRead.textContent = `${Math.round(p.swing * 100)}%`;
     undo.disabled = !store.canUndo; redo.disabled = !store.canRedo;
   };
-  store.onShape = shape; store.onSaveError = () => say('This browser would not keep the patch. It will be gone when you close the page');
+  store.onShape = shape;
+  let recorded = false;
+  store.onRec = () => { view.marks(); deck.show(); if (recorded && !store.recording && store.mode === 'write' && running) say('One time round is written. Press Record moves to write another'); recorded = store.recording; };
+  const HIDE = 'synthrack.song', showSong = (on: boolean) => { deck.node.hidden = !on; document.body.classList.toggle('plain', !on); song.classList.toggle('on', on); song.setAttribute('aria-pressed', String(on)); if (!on && store.recording) store.record(false); try { localStorage.setItem(HIDE, on ? '' : 'hidden'); } catch { /* it will just come back */ } };
+  let kept: string | null = null; try { kept = localStorage.getItem(HIDE); } catch { /* shown */ }
+  showSong(kept !== 'hidden'); song.addEventListener('click', () => showSong(!!deck.node.hidden));
+  const doMoves = () => { if (deck.node.hidden) showSong(true); deck.toggleRec(); }; store.onSaveError = () => say('This browser would not keep the patch. It will be gone when you close the page');
   store.spread();
 
   // ---- Sound
@@ -86,7 +95,9 @@ async function open() {
   cols.append(list('Patching', [['Drag', 'From one socket to another. Outputs have a filled plate behind their name'], ['Pull', 'A plug out of an input, and drop it anywhere to unplug'], ['Click', 'A socket, then another, does the same'], ['Any to any', 'Colours are only a guide: every output fits every input']]),
     list('Modules', [['Shelf', 'Click a module to add it, or drag it into place'], ['Drag', 'A module by its panel to move it'], ['Take out', 'With the cross in the corner, Delete, or by dragging it to the shelf'], ['Presets', 'Behind the button in the top left corner of a module'], ['Ctrl and arrows', 'Move the selected module']]),
     list('Knobs', [['Drag', 'Up and down. Hold Shift for fine control'], ['Double-click', 'Back to where it began'], ['Wheel, arrows', 'Turn the knob you last touched'], ['Step buttons', 'Draw across a row to set many']]),
-    list('Keys', [['Space', 'Run or stop the clock'], ['P', 'Power'], ['R', 'Record the sound, and stop'], ['T', 'Tap the tempo'], ['C', 'Fade the cables'], ['Ctrl Z, Ctrl Y', 'Undo, redo'], ['Ctrl S, Ctrl O', 'Save, or open a file'], ['Esc', 'Drop the cable in your hand']]));
+    list('Recording moves', [['Record moves', 'Then Run, and turn things. P does the same'], ['Touch', 'A knob glides back when you let go'], ['Latch', 'It keeps going until you stop or the loop comes round'], ['Write', 'Everything, for one time round'], ['Round button', 'At the foot of a panel: whether the module records. Shift-click for only that one'], ['Green dot', 'This control has moves. Turn it while recording to go over them']]),
+    list('The song', [['Click', 'Jump to a place'], ['Drag', 'Mark a section. Hold Shift for beats, double-click to clear it'], ['N, M', 'Section start and end, where you are'], ['L, O', 'Loop the section, or punch: record only inside it'], ['Home', 'Back to the start']]),
+    list('Keys', [['Space', 'Run or stop the clock'], ['R', 'Record the sound, and stop'], ['A', 'Show or hide the song'], ['T', 'Tap the tempo'], ['C', 'Fade the cables'], ['Ctrl Z, Ctrl Y', 'Undo, redo'], ['Ctrl S, Ctrl O', 'Save, or open a file'], ['Esc', 'Drop the cable in your hand']]));
   box.append(el('h2', '', 'How it works'), cols, shut); sheet.append(box); app.append(sheet);
   help.addEventListener('click', () => sheet.showModal());
 
@@ -105,7 +116,13 @@ async function open() {
     if (e.repeat) { if (e.key === ' ') e.preventDefault(); return; }
     switch (e.key.toLowerCase()) {
       case ' ': e.preventDefault(); setRun(!running); break;
-      case 'p': void setPower(!host.powered); break;
+      case 'p': doMoves(); break;
+      case 'a': showSong(!!deck.node.hidden); break;
+      case 'home': e.preventDefault(); deck.home(); break;
+      case 'n': deck.mark('from'); break;
+      case 'm': deck.mark('to'); break;
+      case 'l': deck.toggleLoop(); break;
+      case 'o': deck.togglePunch(); break;
       case 'r': void setRec(!host.take); break;
       case 't': doTap(); break;
       case 'c': doFade(); break;
@@ -117,18 +134,18 @@ async function open() {
   addEventListener('keyup', (e) => { if (e.key === ' ') e.preventDefault(); });
 
   // ---- Lights
-  let beat = 0, dirty = false;
+  let dirty = false, was = '';
   host.onReport = (r) => {
-    beat = r.beat; running = r.running; dirty = true; view.lights(r.lights);
+    store.hear(r); running = r.running; dirty = true; view.lights(r.lights);
     if (r.load !== undefined) { load.textContent = `Audio load ${Math.round(r.load * 100)}%`; load.classList.toggle('high', r.load > 0.7); }
   };
   const frame = () => {
-    if (dirty) {
-      dirty = false; const b = Math.floor(beat + 1e-6);
-      where.textContent = `${1 + Math.floor(b / 4)}.${1 + b % 4}`; lamps.forEach((l, i) => l.classList.toggle('on', running && i === b % 4));
+    const b = Math.floor(store.beat + 1e-6), t = `${1 + Math.floor(b / 4)}.${1 + b % 4}`;
+    if (dirty || t !== was) {
+      dirty = false; was = t; where.textContent = t; lamps.forEach((l, i) => l.classList.toggle('on', running && i === b % 4));
     }
     if (host.take) { const t = clock(host.take.seconds); if (rec.firstElementChild!.textContent !== t) rec.firstElementChild!.textContent = t; }
-    view.tick(); requestAnimationFrame(frame);
+    view.tick(); deck.tick(); requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 }
