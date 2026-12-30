@@ -2,7 +2,7 @@
 
 A modular synth in the browser. Take modules from the shelf, put them in a walnut cabinet, and patch them together with cables for techno, acid, noise and experiments.
 
-**Version 0.1.1.** The rack is playable. Saving to files, recording sound and recording knob moves come next.
+**Version 0.2.0.** Patch, play, save projects and presets, and record to WAV. Recording knob moves comes next.
 
 Built for desktop Chrome with mouse and keyboard. Everything runs in the browser.
 
@@ -21,9 +21,19 @@ Press **Run**. The Acid patch plays: turn the red **Cutoff** knob, or press **Ne
 
 The rack you have is kept in the browser and comes back on the next visit.
 
+## Saving and recording
+
+- **Projects:** press **Save** and give the patch a name. It goes in the list at the top right, or in a `.synthrack` file you can back up and open on another computer. Open a file from the list, or drop it on the page. A dot after the name means that something has changed since you saved.
+- **Presets:** point at a module and press the button in its top left corner. There are ready-made settings, and you can save your own. They belong to the browser and not to the project.
+- **Sound:** press **Record**, and press it again to stop. You get a 24-bit WAV file of what comes out of the Output module, up to two hours long.
+
+Everything saved in the browser is gone if you clear its site data, so download what you want to be sure of.
+
 | Key | Does |
 |---|---|
 | Space | Run or stop the clock |
+| R | Record the sound, and stop |
+| Ctrl S, Ctrl O | Save, or open a file |
 | P | Power |
 | T | Tap the tempo |
 | C | Fade the cables |

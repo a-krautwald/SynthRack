@@ -32,6 +32,7 @@ export function panel(store: Store, m: Module): Panel {
   node.append(el('h2', d.name.length * 10 >= d.w * UNIT ? 'tight' : '', d.name));
   for (const s of d.w > 14 ? ['a', 'b', 'c', 'd'] : ['a', 'd']) node.append(el('i', `screw ${s}`));
   const cross = el('button', 'cross', '×'); cross.type = 'button'; cross.setAttribute('aria-label', `Take out ${d.name}`); cross.dataset.remove = m.id; node.append(cross);
+  if (d.params.length && m.type !== 'out') { const list = el('button', 'cross list', '≡'); list.type = 'button'; list.setAttribute('aria-label', `Presets for ${d.name}`); list.dataset.presets = m.id; node.append(list); }
 
   const bits: HTMLElement[] = [];
   for (const t of d.texts) node.append(place(el('span', `print ${t.small ? 'fine' : ''}`, t.text), t.x, t.y));

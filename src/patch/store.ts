@@ -3,11 +3,13 @@ import { HEIGHT, UNIT, cableKey, defOf, free, nearest, parsePatch, valueOf, wiri
 import { MAX_MODULES, MODULE } from '../engine/defs.ts';
 export { HEIGHT, UNIT };
 
-const KEEP = 'synthrack.patch';
+const KEEP = 'synthrack.patch', ORIGIN = 'synthrack.origin';
 
 /** The patch on the screen, and the single route by which any of it changes. */
 export class Store {
   patch: Patch;
+  /** The name under which this patch is saved in the browser, if it came from there or went there. */
+  origin: string | null = null;
   /** Modules, cables, rows or tempo changed. */
   onShape: () => void = () => {};
   onSaveError: () => void = () => {};
@@ -20,7 +22,7 @@ export class Store {
   constructor(host: Host, fresh: () => Patch) {
     this.host = host;
     let p: Patch | null = null;
-    try { const t = localStorage.getItem(KEEP); if (t) p = parsePatch(JSON.parse(t)); } catch { /* start fresh */ }
+    try { const t = localStorage.getItem(KEEP); if (t) p = parsePatch(JSON.parse(t)); this.origin = localStorage.getItem(ORIGIN) || null; } catch { /* start fresh */ }
     this.patch = p ?? fresh();
     this.now = JSON.stringify(this.patch);
     addEventListener('pagehide', () => this.save());
@@ -70,8 +72,12 @@ export class Store {
   lift(c: Cable) { this.patch.cables = this.patch.cables.filter((o) => cableKey(o) !== cableKey(c)); this.host.send({ t: 'wire', w: wiring(this.patch) }); this.onShape(); }
   unplug(c: Cable) { this.patch.cables = this.patch.cables.filter((o) => cableKey(o) !== cableKey(c)); this.reshape(); }
 
+  /** Puts a set of values on a module. The rest of its controls go to where a new one has them. */
+  apply(id: string, params: Record<string, number>) { const m = this.module(id); if (!m) return; for (const d of defOf(m).params) this.set(id, d.id, params[d.id] ?? d.def); this.commit(); }
+  rename(name: string) { this.patch.name = name; this.commit(); }
+
   // ---- Whole patches and undo
-  load(p: Patch) { this.patch = p; this.spread(); this.commit(); }
+  load(p: Patch, origin: string | null = null) { this.origin = origin; this.patch = p; this.spread(); this.commit(); }
   private reshape() { this.host.send({ t: 'wire', w: wiring(this.patch) }); this.onShape(); this.commit(); }
   /** Tell everyone about everything. */
   spread() {
@@ -98,5 +104,5 @@ export class Store {
   get canUndo() { return this.past.length > 0; }
   get canRedo() { return this.future.length > 0; }
   private later() { clearTimeout(this.saving); this.saving = setTimeout(() => this.save(), 500); }
-  private save() { try { localStorage.setItem(KEEP, JSON.stringify(this.patch)); } catch { this.onSaveError(); } }
+  private save() { try { localStorage.setItem(KEEP, JSON.stringify(this.patch)); localStorage.setItem(ORIGIN, this.origin ?? ''); } catch { this.onSaveError(); } }
 }

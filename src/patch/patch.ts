@@ -33,6 +33,28 @@ export function nearest(ms: readonly Module[], row: number, x: number, w: number
   return null;
 }
 
+/** Notes in semitones above C2, for the acid sequencer; a dot rests. A trailing ! is an accent and ~ slides into the next step. */
+export function line(notes: string): Record<string, number> {
+  const p: Record<string, number> = {};
+  notes.trim().split(/\s+/).forEach((t, s) => {
+    const rest = t === '.';
+    p[`g${s}`] = rest ? 0 : 1; p[`a${s}`] = t.includes('!') ? 1 : 0; p[`s${s}`] = t.includes('~') ? 1 : 0; p[`n${s}`] = rest ? 0 : parseInt(t, 10);
+  });
+  return p;
+}
+/** Keeps the controls a module has, inside their range. */
+export function cleanParams(d: ModuleDef, raw: Record<string, unknown> | undefined): Record<string, number> {
+  const params: Record<string, number> = {};
+  for (const q of d.params) { const v = raw?.[q.id]; if (typeof v === 'number') params[q.id] = num(q.whole ? Math.round(v) : v, q.min, q.max, q.def); }
+  return params;
+}
+/** The same patch always gives the same text, however it was made. */
+export function canon(p: Patch): string {
+  const q = parsePatch(p);
+  for (const m of q.modules) for (const d of defOf(m).params) if (m.params[d.id] === d.def) delete m.params[d.id];
+  q.modules.sort((a, b) => +a.id.slice(1) - +b.id.slice(1)); q.cables.sort((a, b) => cableKey(a) < cableKey(b) ? -1 : 1);
+  return JSON.stringify(q);
+}
 /** Checks a patch from outside. Modules, controls and cables that this version does not know are left out. */
 export function parsePatch(raw: unknown): Patch {
   const p = raw as Partial<Patch> | null;
@@ -44,9 +66,7 @@ export function parsePatch(raw: unknown): Patch {
     if (!d || typeof m.id !== 'string' || !/^m\d{1,9}$/.test(m.id) || modules.length >= MAX_MODULES || modules.some((o) => o.id === m.id)) continue;
     const row = Math.round(num(m.row, 0, rows - 1, 0)), x = nearest(modules, row, num(m.x, 0, WIDTH, 0), d.w);
     if (x === null) continue;
-    const params: Record<string, number> = {};
-    for (const q of d.params) { const v = m.params?.[q.id]; if (typeof v === 'number') params[q.id] = num(q.whole ? Math.round(v) : v, q.min, q.max, q.def); }
-    modules.push({ id: m.id, type: m.type, row, x, params });
+    modules.push({ id: m.id, type: m.type, row, x, params: cleanParams(d, m.params) });
   }
   const has = (id: unknown, jack: unknown, side: 'ins' | 'outs') => { const m = modules.find((o) => o.id === id); return !!m && defOf(m)[side].some((q: JackDef) => q.id === jack); };
   for (const c of Array.isArray(p.cables) ? p.cables : []) {

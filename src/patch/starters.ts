@@ -1,18 +1,9 @@
-import { emptyPatch, WIDTH, type Module, type Patch } from './patch.ts';
+import { emptyPatch, line, WIDTH, type Module, type Patch } from './patch.ts';
 import { MODULE } from '../engine/defs.ts';
 
 /** type, then controls that differ from the panel's own settings. A name before a colon tells two of a kind apart. */
 type Row = [string, Record<string, number>?][];
 const on = (track: string, steps: number[]) => Object.fromEntries(steps.map((s) => [`${track}${s}`, 1]));
-/** Notes in semitones above C2; null rests. A trailing ! is an accent and ~ slides into the next step. */
-function line(notes: string): Record<string, number> {
-  const p: Record<string, number> = {};
-  notes.trim().split(/\s+/).forEach((t, s) => {
-    const rest = t === '.';
-    p[`g${s}`] = rest ? 0 : 1; p[`a${s}`] = t.includes('!') ? 1 : 0; p[`s${s}`] = t.includes('~') ? 1 : 0; p[`n${s}`] = rest ? 0 : parseInt(t, 10);
-  });
-  return p;
-}
 /** cables: "name.out > name.in", one a line. */
 function build(name: string, bpm: number, swing: number, rows: Row[], cables: string): Patch {
   const p: Patch = { ...emptyPatch(), name, bpm, swing, rows: Math.max(3, rows.length), modules: [], cables: [] }, ids = new Map<string, string>();

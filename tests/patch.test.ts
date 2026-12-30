@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync } from 'node:fs';
+import { Take } from '../src/audio/wav.ts';
+import { FACTORY } from '../src/patch/presets.ts';
 import { brightness, HEIGHT, inkOn, MODULES, UNIT } from '../src/engine/defs.ts';
-import { cableKey, defOf, emptyPatch, free, nearest, parsePatch, WIDTH, wiring } from '../src/patch/patch.ts';
+import { canon, cableKey, cleanParams, defOf, emptyPatch, free, nearest, parsePatch, WIDTH, wiring } from '../src/patch/patch.ts';
 import { STARTERS } from '../src/patch/starters.ts';
 import { Rack } from '../src/engine/rack.ts';
 
@@ -58,4 +60,23 @@ test('every module has a colour of its own, with lettering that stands out', () 
 });
 test('there is a picture of every knob in use', () => {
   for (const m of MODULES) for (const p of m.params) if (['knob', 'small', 'big'].includes(p.look)) assert.ok(existsSync(`src/art/knobs/${p.look}-${p.colour ?? 'black'}.webp`), `${m.type}.${p.id}`);
+});
+test('every ready-made preset fits its module', () => {
+  for (const [type, list] of Object.entries(FACTORY)) {
+    const d = MODULES.find((m) => m.type === type)!; assert.equal(new Set(list.map((x) => x[0])).size, list.length);
+    for (const [name, p] of list) assert.deepEqual({ ...p }, Object.fromEntries(Object.keys(p).map((k) => [k, cleanParams(d, p)[k]])), `${type}: ${name}`);
+  }
+});
+test('the same patch gives the same text, in any order and with defaults spelled out', () => {
+  const p = STARTERS[0].make(), q = STARTERS[0].make(); q.modules.reverse(); q.cables.reverse(); q.modules.find((m) => m.type === 'clock')!.params = { div: 5 };
+  assert.equal(canon(q), canon(p)); assert.deepEqual(parsePatch(JSON.parse(canon(p))).cables.length, p.cables.length);
+  q.modules[0].params.lvl = 0.123; assert.notEqual(canon(q), canon(p));
+});
+test('a recording becomes a proper WAV file', async () => {
+  const t = new Take(48000), L = new Float32Array(4096).fill(0.5), R = new Float32Array(4096).fill(-2);
+  for (let i = 0; i < 600; i++) t.add(L, R); t.add(L.slice(0, 10), R.slice(0, 10));
+  const b = new DataView(await t.file().arrayBuffer()), n = 600 * 4096 + 10;
+  assert.equal(b.byteLength, 44 + n * 6); assert.equal(b.getUint32(40, true), n * 6); assert.equal(b.getUint32(24, true), 48000); assert.equal(b.getUint16(34, true), 24);
+  const s24 = (at: number) => (b.getUint8(at) | b.getUint8(at + 1) << 8 | b.getInt8(at + 2) << 16);
+  assert.equal(s24(44), 4194304); assert.equal(s24(47), -8388607); assert.equal(s24(44 + (n - 1) * 6), 4194304);
 });
